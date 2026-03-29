@@ -1,0 +1,3505 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1.0,user-scalable=no"
+    />
+    <link rel="icon" href="data:," />
+    <title>ANGKER — Horor Indonesia</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        background: #000;
+        overflow: hidden;
+        font-family: "Segoe UI", sans-serif;
+        cursor: crosshair;
+      }
+      canvas {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+      }
+      #fog-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 5;
+      }
+      #jumpscare-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 90;
+        display: none;
+      }
+      #danger-vignette {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 8;
+        opacity: 0;
+        transition: opacity 0.1s;
+      }
+      #screen-shake {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 7;
+      }
+      .screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 50;
+        pointer-events: all;
+      }
+      .screen.hide {
+        display: none;
+      }
+      #title-screen {
+        background: radial-gradient(
+          ellipse at 50% 40%,
+          #2a0000 0%,
+          #0a0000 50%,
+          #000 100%
+        );
+      }
+      .title-word {
+        font-size: clamp(72px, 14vw, 140px);
+        font-weight: 900;
+        letter-spacing: 12px;
+        color: #cc0000;
+        font-family: Impact, sans-serif;
+        text-shadow:
+          0 0 30px #8b0000,
+          0 0 80px #cc0000;
+        animation: flicker 4s infinite;
+      }
+      .title-sub {
+        font-size: 13px;
+        letter-spacing: 6px;
+        color: #444;
+        text-transform: uppercase;
+        margin-top: 6px;
+        margin-bottom: 44px;
+      }
+      .ghost-row {
+        display: flex;
+        gap: 18px;
+        margin-bottom: 40px;
+      }
+      .ghost-icon {
+        font-size: 34px;
+        animation: float 2.5s ease-in-out infinite;
+      }
+      .ghost-icon:nth-child(2) {
+        animation-delay: 0.35s;
+      }
+      .ghost-icon:nth-child(3) {
+        animation-delay: 0.7s;
+      }
+      .ghost-icon:nth-child(4) {
+        animation-delay: 1.05s;
+      }
+      .ghost-icon:nth-child(5) {
+        animation-delay: 1.4s;
+      }
+      .ghost-icon:nth-child(6) {
+        animation-delay: 1.75s;
+      }
+      .btn {
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        color: #cc0000;
+        background: transparent;
+        border: 2px solid #8b0000;
+        padding: 13px 44px;
+        cursor: pointer;
+        text-transform: uppercase;
+        font-family: Impact, sans-serif;
+        box-shadow:
+          0 0 20px #8b000055,
+          inset 0 0 20px #8b000022;
+        transition: all 0.25s;
+        margin: 6px;
+      }
+      .btn:hover {
+        background: #8b000033;
+        box-shadow: 0 0 40px #cc000088;
+        color: #fff;
+        transform: scale(1.04);
+      }
+      #gameover-screen {
+        background: rgba(0, 0, 0, 0.93);
+      }
+      #gameover-screen h1 {
+        font-size: 80px;
+        color: #cc0000;
+        font-family: Impact, sans-serif;
+        letter-spacing: 6px;
+        text-shadow: 0 0 40px #8b0000;
+        animation: shake 0.4s;
+      }
+      .go-reason {
+        color: #666;
+        font-size: 15px;
+        letter-spacing: 3px;
+        margin: 12px 0 36px;
+        text-transform: uppercase;
+      }
+      #win-screen {
+        background: rgba(0, 0, 0, 0.93);
+      }
+      #win-screen h1 {
+        font-size: 68px;
+        color: #c9a84c;
+        font-family: Impact, sans-serif;
+        letter-spacing: 4px;
+        text-shadow: 0 0 40px #c9a84c;
+      }
+      #win-screen p {
+        color: #888;
+        font-size: 15px;
+        letter-spacing: 2px;
+        margin: 10px 0 36px;
+      }
+      #hud {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 20px;
+        z-index: 20;
+        pointer-events: none;
+      }
+      .hud-box {
+        background: rgba(0, 0, 0, 0.75);
+        border: 1px solid #8b000066;
+        padding: 6px 16px;
+        border-radius: 3px;
+        backdrop-filter: blur(2px);
+      }
+      .hud-label {
+        font-size: 9px;
+        letter-spacing: 2px;
+        color: #555;
+        text-transform: uppercase;
+        display: block;
+      }
+      .hud-val {
+        font-size: 22px;
+        color: #c9a84c;
+        font-family: Impact, sans-serif;
+        letter-spacing: 2px;
+      }
+      .hud-val.blue {
+        color: #88aaff;
+      }
+      #items-bar {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 10px;
+        z-index: 20;
+        pointer-events: none;
+      }
+      .isl {
+        width: 46px;
+        height: 46px;
+        border: 2px solid #333;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        transition: all 0.3s;
+      }
+      .isl.done {
+        border-color: #c9a84c;
+        box-shadow: 0 0 14px #c9a84c88;
+        background: rgba(201, 168, 76, 0.18);
+      }
+      /* Skill bar */
+      #skill-bar {
+        position: fixed;
+        bottom: 72px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 14px;
+        z-index: 20;
+        pointer-events: none;
+      }
+      .skill-slot {
+        width: 54px;
+        height: 54px;
+        border: 2px solid #555;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.85);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        position: relative;
+        overflow: hidden;
+      }
+      .skill-slot .sk-label {
+        font-size: 8px;
+        color: #888;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-top: 2px;
+      }
+      .skill-slot .sk-cd {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: #cc0000;
+        transition: width 0.05s;
+      }
+      .skill-slot.ready {
+        border-color: #c9a84c;
+        box-shadow: 0 0 10px #c9a84c66;
+      }
+      .skill-slot.active-skill {
+        border-color: #fff;
+        box-shadow: 0 0 16px #ffffff88;
+      }
+      #stage-banner {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 58px;
+        font-family: Impact, sans-serif;
+        letter-spacing: 4px;
+        color: #c9a84c;
+        text-shadow:
+          0 0 30px #c9a84c,
+          0 0 60px #8b0000;
+        z-index: 40;
+        opacity: 0;
+        pointer-events: none;
+        white-space: nowrap;
+        transition: opacity 0.4s;
+      }
+      #warn {
+        position: fixed;
+        bottom: 136px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #cc0000;
+        font-size: 12px;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        z-index: 20;
+        display: none;
+        font-weight: 700;
+        pointer-events: none;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 4px 12px;
+        border-radius: 20px;
+        white-space: nowrap;
+        animation: warnpulse 0.5s infinite;
+      }
+      #stage-label {
+        position: fixed;
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: #8b0000;
+        font-size: 12px;
+        letter-spacing: 2px;
+        z-index: 20;
+        pointer-events: none;
+        display: none;
+        font-weight: 700;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 2px 12px;
+        border-radius: 20px;
+      }
+      #hint {
+        position: fixed;
+        bottom: 16px;
+        left: 16px;
+        color: #aaa;
+        font-size: 10px;
+        letter-spacing: 1px;
+        z-index: 20;
+        pointer-events: none;
+        line-height: 1.8;
+        display: none;
+        background: rgba(0, 0, 0, 0.4);
+        padding: 4px 8px;
+        border-radius: 8px;
+      }
+      @keyframes flicker {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        91% {
+          opacity: 1;
+        }
+        92% {
+          opacity: 0.3;
+        }
+        93% {
+          opacity: 1;
+        }
+        95% {
+          opacity: 0.6;
+        }
+        96% {
+          opacity: 1;
+        }
+      }
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-8px);
+        }
+      }
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        20% {
+          transform: translateX(-10px);
+        }
+        40% {
+          transform: translateX(10px);
+        }
+        60% {
+          transform: translateX(-5px);
+        }
+        80% {
+          transform: translateX(5px);
+        }
+      }
+      @keyframes warnpulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <canvas id="fog-canvas"></canvas>
+    <canvas id="jumpscare-canvas"></canvas>
+    <div id="danger-vignette"></div>
+    <div id="stage-label"></div>
+    <div id="warn">⚠️ SETAN MENDEKAT — LARI! ⚠️</div>
+    <div id="hint">
+      WASD=Gerak | SHIFT=Lari Cepat | SPASI=DASH | Kumpulkan 4 item
+    </div>
+
+    <div id="hud" style="display: none">
+      <div class="hud-box">
+        <span class="hud-label">📍 STAGE</span
+        ><span class="hud-val" id="h-stage">1</span>
+      </div>
+      <div class="hud-box">
+        <span class="hud-label">🏮 BARANG</span
+        ><span class="hud-val" id="h-items">0 / 4</span>
+      </div>
+      <div class="hud-box">
+        <span class="hud-label">⚠️ STATUS</span
+        ><span class="hud-val blue" id="h-danger">Aman</span>
+      </div>
+    </div>
+    <div id="skill-bar" style="display: none">
+      <div class="skill-slot ready" id="sk-run">
+        🏃<span class="sk-label">LARI</span>
+        <div class="sk-cd" id="sk-run-cd" style="width: 0%"></div>
+      </div>
+      <div class="skill-slot ready" id="sk-dash">
+        💨<span class="sk-label">DASH</span>
+        <div class="sk-cd" id="sk-dash-cd" style="width: 0%"></div>
+      </div>
+    </div>
+    <div id="items-bar" style="display: none">
+      <div class="isl" id="sl0">📿</div>
+      <div class="isl" id="sl1">📜</div>
+      <div class="isl" id="sl2">📷</div>
+      <div class="isl" id="sl3">💀</div>
+    </div>
+    <div id="stage-banner"></div>
+
+    <div class="screen" id="title-screen">
+      <div class="title-word">ANGKER</div>
+      <div class="title-sub">Horor Mistis Indonesia</div>
+      <div class="ghost-row">
+        <span class="ghost-icon">👻</span><span class="ghost-icon">🧕</span>
+        <span class="ghost-icon">👹</span><span class="ghost-icon">🧒</span>
+        <span class="ghost-icon">👺</span><span class="ghost-icon">🧙</span>
+      </div>
+      <button class="btn" id="btn-start">▶ MULAI BERBURU</button>
+      <p
+        style="
+          color: #555;
+          font-size: 11px;
+          letter-spacing: 2px;
+          margin-top: 28px;
+          text-transform: uppercase;
+        "
+      >
+        Kumpulkan 4 benda pusaka tiap stage | SHIFT=Lari | SPASI=Dash
+      </p>
+    </div>
+
+    <div class="screen hide" id="gameover-screen">
+      <h1>GAME OVER</h1>
+      <div class="go-reason" id="go-reason">Arwah jahat menangkapmu...</div>
+      <button class="btn" id="btn-retry">🔄 COBA LAGI</button>
+      <button
+        class="btn"
+        id="btn-title"
+        style="font-size: 16px; padding: 9px 24px; opacity: 0.5"
+      >
+        🏠 Menu Utama
+      </button>
+    </div>
+    <div class="screen hide" id="win-screen">
+      <h1>🏆 SELAMAT!</h1>
+      <p>Kamu selamat dari teror Angker! Jiwa pemberani.</p>
+      <button class="btn" id="btn-again">🔄 MAIN LAGI</button>
+    </div>
+
+    <!-- Audio Control Button -->
+    <div
+      style="
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 100;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 8px 12px;
+        border-radius: 30px;
+        cursor: pointer;
+        color: #cc0000;
+        font-size: 12px;
+        border: 1px solid #8b0000;
+      "
+      id="muteBtn"
+    >
+      🔊 SUARA
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var canvas = document.getElementById("c"),
+          ctx = canvas.getContext("2d");
+        var fogCanvas = document.getElementById("fog-canvas"),
+          fogCtx = fogCanvas.getContext("2d");
+        var jsCanvas = document.getElementById("jumpscare-canvas"),
+          jsCtx = jsCanvas.getContext("2d");
+
+        function resize() {
+          canvas.width = fogCanvas.width = jsCanvas.width = window.innerWidth;
+          canvas.height =
+            fogCanvas.height =
+            jsCanvas.height =
+              window.innerHeight;
+        }
+        resize();
+        window.addEventListener("resize", resize);
+
+        var MAP_W = 1280,
+          MAP_H = 960;
+
+        // ============ STAGES ============
+        var STAGES = [
+          {
+            id: 0,
+            name: "🏚️ Rumah Tua",
+            floorColor: "#1a0d0d",
+            wallColor: "#4a2525",
+            accentColor: "#6a3535",
+            visionR: 170,
+            ghostCount: 1,
+            ghostSpeed: 62,
+            ghostTypes: ["Pocong"],
+            chaseRange: 220,
+            itemEmojis: ["📿", "📜", "📷", "💀"],
+            layout: "house",
+          },
+          {
+            id: 1,
+            name: "⚰️ Kuburan",
+            floorColor: "#0d140d",
+            wallColor: "#1e3a1e",
+            accentColor: "#2a4a2a",
+            visionR: 148,
+            ghostCount: 2,
+            ghostSpeed: 78,
+            ghostTypes: ["Kuntilanak", "Pocong"],
+            chaseRange: 250,
+            itemEmojis: ["🕯️", "🪦", "🥀", "🔮"],
+            layout: "cemetery",
+          },
+          {
+            id: 2,
+            name: "🏥 RS Angker",
+            floorColor: "#0d0d1a",
+            wallColor: "#1e1e3a",
+            accentColor: "#2a2a50",
+            visionR: 120,
+            ghostCount: 3,
+            ghostSpeed: 96,
+            ghostTypes: ["Suster Ngesot", "Genderuwo", "Tuyul"],
+            chaseRange: 280,
+            itemEmojis: ["💊", "🧪", "📋", "🩸"],
+            layout: "hospital",
+          },
+          {
+            id: 3,
+            name: "🏫 Sekolah Malam",
+            floorColor: "#141408",
+            wallColor: "#3a3a15",
+            accentColor: "#4a4a20",
+            visionR: 105,
+            ghostCount: 4,
+            ghostSpeed: 112,
+            ghostTypes: ["Wewe Gombel", "Kuntilanak", "Genderuwo", "Tuyul"],
+            chaseRange: 310,
+            itemEmojis: ["📚", "✏️", "🎒", "🧸"],
+            layout: "school",
+          },
+          {
+            id: 4,
+            name: "🌲 Hutan Angker",
+            floorColor: "#050a05",
+            wallColor: "#0f2010",
+            accentColor: "#182818",
+            visionR: 85,
+            ghostCount: 5,
+            ghostSpeed: 130,
+            ghostTypes: [
+              "Pocong",
+              "Kuntilanak",
+              "Genderuwo",
+              "Suster Ngesot",
+              "Wewe Gombel",
+            ],
+            chaseRange: 350,
+            itemEmojis: ["🍂", "🌿", "🔦", "🪶"],
+            layout: "forest",
+          },
+        ];
+
+        // ============ WALLS ============
+        function makeWalls(layout) {
+          var W = MAP_W,
+            H = MAP_H,
+            T = 24,
+            walls = [];
+          // Border
+          walls.push(
+            { x: 0, y: 0, w: W, h: T },
+            { x: 0, y: H - T, w: W, h: T },
+            { x: 0, y: 0, w: T, h: H },
+            { x: W - T, y: 0, w: T, h: H },
+          );
+
+          if (layout === "house") {
+            walls.push(
+              { x: 380, y: T, w: T, h: 280 },
+              { x: 380, y: 360, w: T, h: 200 },
+              { x: 700, y: 180, w: T, h: 260 },
+              { x: 700, y: 500, w: T, h: 160 },
+              { x: T, y: 300, w: 260, h: T },
+              { x: 400, y: 180, w: 300, h: T },
+              { x: T, y: 540, w: 400, h: T },
+              { x: 720, y: 400, w: 200, h: T },
+              { x: 200, y: 680, w: 200, h: T },
+              { x: 500, y: 640, w: 220, h: T },
+              { x: 900, y: 200, w: T, h: 180 },
+            );
+          } else if (layout === "cemetery") {
+            for (var c = 0; c < 8; c++)
+              for (var r = 0; r < 5; r++)
+                walls.push({ x: 60 + c * 150, y: 70 + r * 160, w: 20, h: 45 });
+            walls.push(
+              { x: T, y: 400, w: 280, h: T },
+              { x: 500, y: 240, w: T, h: 320 },
+              { x: 800, y: T, w: T, h: 360 },
+              { x: T, y: 680, w: 560, h: T },
+              { x: 1000, y: 500, w: T, h: 280 },
+            );
+          } else if (layout === "hospital") {
+            // FIXED hospital - proper corridors with exits between rooms
+            // Horizontal dividers with gaps
+            walls.push({ x: T, y: 240, w: 150, h: T }); // left corridor top
+            walls.push({ x: 220, y: 240, w: 160, h: T });
+            walls.push({ x: 440, y: 240, w: 160, h: T });
+            walls.push({ x: 660, y: 240, w: 160, h: T });
+            walls.push({ x: 880, y: 240, w: 160, h: T });
+            walls.push({ x: 1100, y: 240, w: 156, h: T });
+
+            walls.push({ x: T, y: 480, w: 150, h: T });
+            walls.push({ x: 220, y: 480, w: 160, h: T });
+            walls.push({ x: 440, y: 480, w: 160, h: T });
+            walls.push({ x: 660, y: 480, w: 160, h: T });
+            walls.push({ x: 880, y: 480, w: 160, h: T });
+            walls.push({ x: 1100, y: 480, w: 156, h: T });
+
+            walls.push({ x: T, y: 720, w: 150, h: T });
+            walls.push({ x: 220, y: 720, w: 160, h: T });
+            walls.push({ x: 440, y: 720, w: 160, h: T });
+            walls.push({ x: 660, y: 720, w: 160, h: T });
+            walls.push({ x: 880, y: 720, w: 160, h: T });
+            walls.push({ x: 1100, y: 720, w: 156, h: T });
+
+            // Vertical dividers with gaps
+            walls.push({ x: 220, y: T, w: T, h: 180 });
+            walls.push({ x: 220, y: 300, w: T, h: 120 });
+            walls.push({ x: 220, y: 540, w: T, h: 120 });
+            walls.push({ x: 220, y: 780, w: T, h: 156 });
+
+            walls.push({ x: 440, y: T, w: T, h: 180 });
+            walls.push({ x: 440, y: 300, w: T, h: 120 });
+            walls.push({ x: 440, y: 540, w: T, h: 120 });
+            walls.push({ x: 440, y: 780, w: T, h: 156 });
+
+            walls.push({ x: 660, y: T, w: T, h: 180 });
+            walls.push({ x: 660, y: 300, w: T, h: 120 });
+            walls.push({ x: 660, y: 540, w: T, h: 120 });
+            walls.push({ x: 660, y: 780, w: T, h: 156 });
+
+            walls.push({ x: 880, y: T, w: T, h: 180 });
+            walls.push({ x: 880, y: 300, w: T, h: 120 });
+            walls.push({ x: 880, y: 540, w: T, h: 120 });
+            walls.push({ x: 880, y: 780, w: T, h: 156 });
+
+            walls.push({ x: 1100, y: T, w: T, h: 180 });
+            walls.push({ x: 1100, y: 300, w: T, h: 120 });
+            walls.push({ x: 1100, y: 540, w: T, h: 120 });
+            walls.push({ x: 1100, y: 780, w: T, h: 156 });
+          } else if (layout === "school") {
+            // Ruang kelas atas
+            for (var i = 0; i < 4; i++) {
+              var bx = T + i * 300;
+              walls.push(
+                { x: bx, y: 80, w: 240, h: T },
+                { x: bx, y: 80, w: T, h: 160 },
+                { x: bx + 240, y: 80, w: T, h: 160 },
+              );
+            }
+            // TEMBOK HORIZONTAL DI y=260 DIHAPUS
+
+            // Ruang kelas tengah
+            for (var i = 0; i < 4; i++) {
+              var bx = T + i * 300;
+              walls.push(
+                { x: bx, y: 380, w: 240, h: T },
+                { x: bx, y: 380, w: T, h: 180 },
+                { x: bx + 240, y: 380, w: T, h: 180 },
+              );
+            }
+            // TEMBOK HORIZONTAL DI y=580 DIHAPUS
+
+            // Ruang kelas bawah
+            for (var i = 0; i < 4; i++) {
+              var bx = T + i * 300;
+              walls.push(
+                { x: bx, y: 680, w: 240, h: T },
+                { x: bx, y: 680, w: T, h: 160 },
+                { x: bx + 240, y: 680, w: T, h: 160 },
+              );
+            }
+
+            // Dinding vertikal tambahan
+            for (var i = 0; i < 5; i++)
+              walls.push({ x: 220 + i * 200, y: 300, w: T, h: 60 });
+          } else {
+            // Forest - Hutan dengan tembok random tapi tetap ada jalur
+            var s = 42;
+            function rnd() {
+              s = (s * 1664525 + 1013904223) & 0xffffffff;
+              return (s >>> 0) / 4294967295;
+            }
+
+            // ============ JALUR YANG HARUS BEBAS TEMBOK ============
+            // Jalur vertikal dari spawn ke bawah (player bisa gerak ke selatan)
+            var PATH_DOWN = {
+              x1: 70,
+              x2: 170,
+              y1: 30,
+              y2: MAP_H - 50, // sampai border bawah
+            };
+
+            // Jalur horizontal dari spawn ke kanan
+            var PATH_RIGHT = {
+              x1: 170,
+              x2: 450,
+              y1: 60,
+              y2: 170,
+            };
+
+            // Area spawn aman
+            var SPAWN_AREA = {
+              x1: 30,
+              x2: 220,
+              y1: 30,
+              y2: 280,
+            };
+
+            function isOverlap(r1, r2) {
+              return !(
+                r1.x2 < r2.x1 ||
+                r1.x1 > r2.x2 ||
+                r1.y2 < r2.y1 ||
+                r1.y1 > r2.y2
+              );
+            }
+
+            // Tembok pohon-pohon random (tidak memblokir jalur)
+            for (var i = 0; i < 35; i++) {
+              var tw = 18 + Math.floor(rnd() * 24),
+                th = 18 + Math.floor(rnd() * 24);
+              var wx = T + Math.floor(rnd() * (W - 2 * T - tw)),
+                wy = T + Math.floor(rnd() * (H - 2 * T - th));
+
+              var wallRect = { x1: wx, x2: wx + tw, y1: wy, y2: wy + th };
+              var pathRect = {
+                x1: PATH_DOWN.x1,
+                x2: PATH_DOWN.x2,
+                y1: PATH_DOWN.y1,
+                y2: PATH_DOWN.y2,
+              };
+              var rightRect = {
+                x1: PATH_RIGHT.x1,
+                x2: PATH_RIGHT.x2,
+                y1: PATH_RIGHT.y1,
+                y2: PATH_RIGHT.y2,
+              };
+              var spawnRect = {
+                x1: SPAWN_AREA.x1,
+                x2: SPAWN_AREA.x2,
+                y1: SPAWN_AREA.y1,
+                y2: SPAWN_AREA.y2,
+              };
+
+              // Hindari jalur utama agar player bisa bergerak
+              if (isOverlap(wallRect, pathRect)) continue;
+              if (isOverlap(wallRect, rightRect)) continue;
+              if (isOverlap(wallRect, spawnRect)) continue;
+
+              walls.push({ x: wx, y: wy, w: tw, h: th });
+            }
+
+            console.log(
+              "🌲 Forest layout: Added " +
+                (walls.length - 4) +
+                " trees, with open paths",
+            );
+          }
+          return walls;
+        }
+
+        function rcCollide(rx, ry, rw, rh, cx, cy, cr) {
+          var nx = Math.max(rx, Math.min(cx, rx + rw)),
+            ny = Math.max(ry, Math.min(cy, ry + rh));
+          return (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny) < cr * cr;
+        }
+        function rcResolve(cx, cy, cr, rx, ry, rw, rh) {
+          var nx = Math.max(rx, Math.min(cx, rx + rw)),
+            ny = Math.max(ry, Math.min(cy, ry + rh));
+          var dx = cx - nx,
+            dy = cy - ny,
+            d = Math.sqrt(dx * dx + dy * dy);
+          if (d === 0 || d >= cr) return { x: cx, y: cy };
+          return { x: nx + (dx / d) * cr, y: ny + (dy / d) * cr };
+        }
+
+        // ============ JUMPSCARE SYSTEM ============
+        var JS = {
+          active: false,
+          timer: 0,
+          duration: 0.7,
+          ghostType: "",
+          alpha: 0,
+          flash: 0,
+          trigger: function (type) {
+            if (this.active) return;
+            this.active = true;
+            this.timer = 0;
+            this.ghostType = type;
+            jsCanvas.style.display = "block";
+            // Screen shake
+            G.shakeTimer = 0.35;
+            // Play audio feel via vignette flash
+            document.getElementById("danger-vignette").style.opacity = "1";
+          },
+          update: function (dt) {
+            if (!this.active) return;
+            this.timer += dt;
+            var t = this.timer / this.duration;
+            if (t < 0.3) this.alpha = t / 0.3;
+            else this.alpha = 1 - (t - 0.3) / 0.7;
+            this.draw();
+            if (this.timer >= this.duration) {
+              this.active = false;
+              jsCanvas.style.display = "none";
+            }
+          },
+          draw: function () {
+            var W = jsCanvas.width,
+              H = jsCanvas.height;
+            jsCtx.clearRect(0, 0, W, H);
+            jsCtx.fillStyle =
+              "rgba(0,0,0," + Math.min(0.95, this.alpha * 0.9) + ")";
+            jsCtx.fillRect(0, 0, W, H);
+            // Draw big scary ghost face centered
+            drawScaryFace(
+              jsCtx,
+              W / 2,
+              H / 2,
+              Math.min(W, H) * 0.38,
+              this.ghostType,
+              this.alpha,
+            );
+            // Red flash
+            if (this.timer < 0.15) {
+              jsCtx.fillStyle = "rgba(180,0,0," + (0.15 - this.timer) * 4 + ")";
+              jsCtx.fillRect(0, 0, W, H);
+            }
+          },
+        };
+
+        function drawScaryFace(c, x, y, r, type, alpha) {
+          c.save();
+          c.globalAlpha = alpha;
+          var t = JS.timer / JS.duration;
+          // Shake effect
+          var sx = (Math.random() - 0.5) * r * 0.04 * (1 - t);
+          var sy = (Math.random() - 0.5) * r * 0.04 * (1 - t);
+          c.translate(sx, sy);
+
+          if (type === "Pocong") {
+            // White shroud
+            c.fillStyle = "#ddeeff";
+            c.shadowBlur = 60;
+            c.shadowColor = "#aaccff";
+            c.beginPath();
+            c.arc(x, y, r, 0, Math.PI * 2);
+            c.fill();
+            // Wrapped cloth texture
+            c.strokeStyle = "rgba(180,200,230,0.4)";
+            c.lineWidth = r * 0.04;
+            for (var i = 0; i < 8; i++) {
+              c.beginPath();
+              c.moveTo(x - r, y - r * 0.6 + i * r * 0.2);
+              c.quadraticCurveTo(
+                x + r * 0.3,
+                y - r * 0.5 + i * r * 0.2 + 10,
+                x + r,
+                y - r * 0.6 + i * r * 0.2,
+              );
+              c.stroke();
+            }
+            // Hollow black eyes
+            c.shadowBlur = 30;
+            c.shadowColor = "#000088";
+            c.fillStyle = "#000022";
+            c.beginPath();
+            c.ellipse(
+              x - r * 0.28,
+              y - r * 0.05,
+              r * 0.18,
+              r * 0.28,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            c.fillStyle = "#000022";
+            c.beginPath();
+            c.ellipse(
+              x + r * 0.28,
+              y - r * 0.05,
+              r * 0.18,
+              r * 0.28,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            // Stitched mouth
+            c.strokeStyle = "#334455";
+            c.lineWidth = r * 0.03;
+            c.beginPath();
+            c.moveTo(x - r * 0.3, y + r * 0.3);
+            c.lineTo(x + r * 0.3, y + r * 0.3);
+            c.stroke();
+            for (var i = 0; i < 5; i++) {
+              c.beginPath();
+              c.moveTo(x - r * 0.25 + i * r * 0.12, y + r * 0.24);
+              c.lineTo(x - r * 0.25 + i * r * 0.12, y + r * 0.36);
+              c.stroke();
+            }
+            // Dripping black from eye
+            c.fillStyle = "rgba(0,0,30,0.8)";
+            c.beginPath();
+            c.moveTo(x - r * 0.28, y + r * 0.23);
+            c.bezierCurveTo(
+              x - r * 0.2,
+              y + r * 0.5,
+              x - r * 0.35,
+              y + r * 0.6,
+              x - r * 0.28,
+              y + r * 0.9,
+            );
+            c.lineTo(x - r * 0.2, y + r * 0.9);
+            c.bezierCurveTo(
+              x - r * 0.13,
+              y + r * 0.5,
+              x - r * 0.3,
+              y + r * 0.4,
+              x - r * 0.2,
+              y + r * 0.23,
+            );
+            c.fill();
+          } else if (type === "Kuntilanak") {
+            // Long black hair
+            c.fillStyle = "#0a0005";
+            c.shadowBlur = 0;
+            for (var i = -5; i <= 5; i++) {
+              c.beginPath();
+              c.moveTo(x + i * r * 0.12, y - r * 0.6);
+              c.bezierCurveTo(
+                x + i * r * 0.2 + (Math.random() - 0.5) * r * 0.1,
+                y + r * 0.5,
+                x + i * r * 0.15 + (Math.random() - 0.5) * r * 0.15,
+                y + r,
+                x + i * r * 0.1 + (Math.random() - 0.5) * r * 0.2,
+                y + r * 1.4,
+              );
+              c.lineWidth = r * 0.1;
+              c.stroke();
+            }
+            // Face pale
+            c.fillStyle = "#f5e8f0";
+            c.shadowBlur = 40;
+            c.shadowColor = "#ff88cc";
+            c.beginPath();
+            c.ellipse(x, y, r * 0.7, r * 0.85, 0, 0, Math.PI * 2);
+            c.fill();
+            // All-white eyes
+            c.shadowBlur = 20;
+            c.shadowColor = "#ffffff";
+            c.fillStyle = "white";
+            c.beginPath();
+            c.ellipse(
+              x - r * 0.23,
+              y - r * 0.1,
+              r * 0.2,
+              r * 0.25,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            c.fillStyle = "white";
+            c.beginPath();
+            c.ellipse(
+              x + r * 0.23,
+              y - r * 0.1,
+              r * 0.2,
+              r * 0.25,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            // Blood mouth
+            c.shadowBlur = 15;
+            c.shadowColor = "#cc0000";
+            c.fillStyle = "#8b0000";
+            c.beginPath();
+            c.ellipse(x, y + r * 0.35, r * 0.3, r * 0.18, -0.1, 0, Math.PI);
+            c.fill();
+            c.fillStyle = "#cc0000";
+            c.beginPath();
+            c.moveTo(x - r * 0.28, y + r * 0.35);
+            c.bezierCurveTo(
+              x - r * 0.1,
+              y + r * 0.7,
+              x + r * 0.1,
+              y + r * 0.7,
+              x + r * 0.28,
+              y + r * 0.35,
+            );
+            c.fill();
+          } else if (type === "Genderuwo") {
+            // Massive dark ape-like creature
+            c.fillStyle = "#1a0800";
+            c.shadowBlur = 50;
+            c.shadowColor = "#ff4400";
+            c.beginPath();
+            c.ellipse(x, y, r, r * 0.9, 0, 0, Math.PI * 2);
+            c.fill();
+            // Fur texture
+            c.strokeStyle = "rgba(60,20,0,0.6)";
+            c.lineWidth = r * 0.02;
+            for (var i = 0; i < 20; i++) {
+              var ang = Math.random() * Math.PI * 2,
+                rd = r * (0.6 + Math.random() * 0.4);
+              c.beginPath();
+              c.moveTo(
+                x + Math.cos(ang) * rd * 0.8,
+                y + Math.sin(ang) * rd * 0.8,
+              );
+              c.lineTo(
+                x + Math.cos(ang) * rd + Math.random() * 8,
+                y + Math.sin(ang) * rd + Math.random() * 8,
+              );
+              c.stroke();
+            }
+            // Glowing orange eyes
+            c.shadowBlur = 40;
+            c.shadowColor = "#ff6600";
+            c.fillStyle = "#ff8800";
+            c.beginPath();
+            c.ellipse(
+              x - r * 0.28,
+              y - r * 0.15,
+              r * 0.2,
+              r * 0.16,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            c.fillStyle = "#ff8800";
+            c.beginPath();
+            c.ellipse(
+              x + r * 0.28,
+              y - r * 0.15,
+              r * 0.2,
+              r * 0.16,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            c.fillStyle = "#ffcc00";
+            c.beginPath();
+            c.arc(x - r * 0.28, y - r * 0.15, r * 0.08, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = "#ffcc00";
+            c.beginPath();
+            c.arc(x + r * 0.28, y - r * 0.15, r * 0.08, 0, Math.PI * 2);
+            c.fill();
+            // Fangs
+            c.fillStyle = "#e8e8d0";
+            c.shadowBlur = 0;
+            c.beginPath();
+            c.moveTo(x - r * 0.15, y + r * 0.2);
+            c.lineTo(x - r * 0.08, y + r * 0.5);
+            c.lineTo(x - r * 0.22, y + r * 0.5);
+            c.fill();
+            c.beginPath();
+            c.moveTo(x + r * 0.15, y + r * 0.2);
+            c.lineTo(x + r * 0.08, y + r * 0.5);
+            c.lineTo(x + r * 0.22, y + r * 0.5);
+            c.fill();
+            c.beginPath();
+            c.moveTo(x - r * 0.02, y + r * 0.2);
+            c.lineTo(x + r * 0.05, y + r * 0.55);
+            c.lineTo(x - r * 0.07, y + r * 0.55);
+            c.fill();
+          } else if (type === "Suster Ngesot") {
+            // Pale nurse with dragging body
+            c.fillStyle = "#f0f0f0";
+            c.shadowBlur = 30;
+            c.shadowColor = "#ff2222";
+            c.beginPath();
+            c.ellipse(x, y - r * 0.1, r * 0.65, r * 0.8, 0, 0, Math.PI * 2);
+            c.fill();
+            // Nurse cap
+            c.fillStyle = "white";
+            c.shadowBlur = 0;
+            c.beginPath();
+            c.moveTo(x - r * 0.5, y - r * 0.7);
+            c.lineTo(x + r * 0.5, y - r * 0.7);
+            c.lineTo(x + r * 0.4, y - r * 0.9);
+            c.lineTo(x - r * 0.4, y - r * 0.9);
+            c.fill();
+            c.fillStyle = "#cc0000";
+            c.fillRect(x - r * 0.05, y - r * 0.85, r * 0.1, r * 0.18);
+            c.fillRect(x - r * 0.2, y - r * 0.78, r * 0.4, r * 0.1);
+            // Black eye sockets
+            c.fillStyle = "#0a0000";
+            c.shadowBlur = 20;
+            c.shadowColor = "#cc0000";
+            c.beginPath();
+            c.ellipse(
+              x - r * 0.22,
+              y - r * 0.15,
+              r * 0.18,
+              r * 0.22,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            c.beginPath();
+            c.ellipse(
+              x + r * 0.22,
+              y - r * 0.15,
+              r * 0.18,
+              r * 0.22,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            // Red pupils
+            c.fillStyle = "#ff0000";
+            c.shadowBlur = 10;
+            c.beginPath();
+            c.arc(x - r * 0.22, y - r * 0.15, r * 0.08, 0, Math.PI * 2);
+            c.fill();
+            c.beginPath();
+            c.arc(x + r * 0.22, y - r * 0.15, r * 0.08, 0, Math.PI * 2);
+            c.fill();
+            // Gaping mouth
+            c.fillStyle = "#3a0000";
+            c.shadowBlur = 0;
+            c.beginPath();
+            c.ellipse(x, y + r * 0.3, r * 0.28, r * 0.2, 0, 0, Math.PI * 2);
+            c.fill();
+            // Dragging blood trail
+            c.shadowBlur = 15;
+            c.shadowColor = "#cc0000";
+            c.fillStyle = "rgba(180,0,0,0.7)";
+            c.beginPath();
+            c.moveTo(x - r * 0.3, y + r * 0.65);
+            c.bezierCurveTo(
+              x - r * 0.5,
+              y + r * 1.1,
+              x + r * 0.5,
+              y + r * 1.2,
+              x + r * 0.3,
+              y + r * 0.65,
+            );
+            c.fill();
+          } else if (type === "Tuyul") {
+            // Small bald demon child
+            c.fillStyle = "#9999cc";
+            c.shadowBlur = 25;
+            c.shadowColor = "#8888ff";
+            c.beginPath();
+            c.arc(x, y, r * 0.65, 0, Math.PI * 2);
+            c.fill();
+            // Bald head shine
+            c.fillStyle = "rgba(200,200,255,0.3)";
+            c.beginPath();
+            c.ellipse(
+              x - r * 0.15,
+              y - r * 0.2,
+              r * 0.2,
+              r * 0.12,
+              Math.PI * 0.3,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            // Large black eyes
+            c.fillStyle = "#000011";
+            c.shadowBlur = 10;
+            c.shadowColor = "#8888ff";
+            c.beginPath();
+            c.ellipse(x - r * 0.25, y, r * 0.22, r * 0.28, 0, 0, Math.PI * 2);
+            c.fill();
+            c.beginPath();
+            c.ellipse(x + r * 0.25, y, r * 0.22, r * 0.28, 0, 0, Math.PI * 2);
+            c.fill();
+            // Glowing iris
+            c.fillStyle = "rgba(100,100,255,0.8)";
+            c.beginPath();
+            c.arc(x - r * 0.25, y, r * 0.1, 0, Math.PI * 2);
+            c.fill();
+            c.beginPath();
+            c.arc(x + r * 0.25, y, r * 0.1, 0, Math.PI * 2);
+            c.fill();
+            // Wide sharp-toothed grin
+            c.fillStyle = "#1a0022";
+            c.shadowBlur = 0;
+            c.beginPath();
+            c.arc(x, y + r * 0.2, r * 0.3, 0, Math.PI);
+            c.fill();
+            c.fillStyle = "#eeeecc";
+            for (var i = 0; i < 6; i++) {
+              c.beginPath();
+              c.moveTo(x - r * 0.27 + i * r * 0.1, y + r * 0.2);
+              c.lineTo(x - r * 0.22 + i * r * 0.1, y + r * 0.42);
+              c.lineTo(x - r * 0.32 + i * r * 0.1, y + r * 0.42);
+              c.fill();
+            }
+          } else if (type === "Wewe Gombel") {
+            // Old green hag
+            c.fillStyle = "#1a3018";
+            c.shadowBlur = 40;
+            c.shadowColor = "#00aa00";
+            c.beginPath();
+            c.ellipse(x, y, r * 0.75, r * 0.9, 0.1, 0, Math.PI * 2);
+            c.fill();
+            // Messy green-grey hair
+            c.strokeStyle = "#3a5030";
+            c.lineWidth = r * 0.06;
+            for (var i = 0; i < 12; i++) {
+              var ang = -Math.PI * 0.9 + i * Math.PI * 0.15;
+              c.beginPath();
+              c.moveTo(
+                x + Math.cos(ang) * r * 0.65,
+                y + Math.sin(ang) * r * 0.6,
+              );
+              c.bezierCurveTo(
+                x + Math.cos(ang) * r * 0.9 + (Math.random() - 0.5) * r * 0.3,
+                y + Math.sin(ang) * r * 0.95,
+                x + Math.cos(ang) * r * 1.1 + (Math.random() - 0.5) * r * 0.4,
+                y + Math.sin(ang) * r * 1.2,
+                x + Math.cos(ang) * r * 1.3 + (Math.random() - 0.5) * r * 0.3,
+                y + Math.sin(ang) * r * 1.4,
+              );
+              c.stroke();
+            }
+            // Sunken eyes
+            c.fillStyle = "#000a00";
+            c.shadowBlur = 20;
+            c.shadowColor = "#00ff00";
+            c.beginPath();
+            c.ellipse(
+              x - r * 0.25,
+              y - r * 0.1,
+              r * 0.2,
+              r * 0.24,
+              -0.2,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            c.beginPath();
+            c.ellipse(
+              x + r * 0.25,
+              y - r * 0.1,
+              r * 0.2,
+              r * 0.24,
+              0.2,
+              0,
+              Math.PI * 2,
+            );
+            c.fill();
+            c.fillStyle = "#00cc00";
+            c.shadowBlur = 15;
+            c.beginPath();
+            c.arc(x - r * 0.25, y - r * 0.1, r * 0.09, 0, Math.PI * 2);
+            c.fill();
+            c.beginPath();
+            c.arc(x + r * 0.25, y - r * 0.1, r * 0.09, 0, Math.PI * 2);
+            c.fill();
+            // Crooked mouth with long teeth
+            c.fillStyle = "#0a1a08";
+            c.shadowBlur = 0;
+            c.beginPath();
+            c.moveTo(x - r * 0.35, y + r * 0.3);
+            c.quadraticCurveTo(x, y + r * 0.5, x + r * 0.35, y + r * 0.3);
+            c.quadraticCurveTo(x, y + r * 0.6, x - r * 0.35, y + r * 0.3);
+            c.fill();
+            c.fillStyle = "#d4d0a0";
+            c.beginPath();
+            c.moveTo(x - r * 0.18, y + r * 0.3);
+            c.lineTo(x - r * 0.1, y + r * 0.55);
+            c.lineTo(x - r * 0.26, y + r * 0.55);
+            c.fill();
+            c.beginPath();
+            c.moveTo(x + r * 0.18, y + r * 0.3);
+            c.lineTo(x + r * 0.1, y + r * 0.55);
+            c.lineTo(x + r * 0.26, y + r * 0.55);
+            c.fill();
+          }
+          c.restore();
+        }
+
+        // ============ GAME ============
+        var G = {
+          stageIdx: 0,
+          running: false,
+          dead: false,
+          stageDone: false,
+          px: 100,
+          py: 100,
+          pRadius: 13,
+          pDir: 0,
+          pWalk: 0,
+          pMoving: false,
+          items: [],
+          collected: 0,
+          ghosts: [],
+          walls: [],
+          camX: 0,
+          camY: 0,
+          particles: [],
+          keys: {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            shift: false,
+            space: false,
+          },
+          spaceWasUp: true,
+          popups: [],
+          dangerLevel: 0,
+          chaseActive: false,
+          lastTime: 0,
+          raf: null,
+          shakeTimer: 0,
+          // Skills
+          dashCD: 0,
+          dashMaxCD: 3.5,
+          dashActive: false,
+          dashTimer: 0,
+          dashDur: 0.22,
+          dashVx: 0,
+          dashVy: 0,
+          runCD: 0,
+          runMaxCD: 8,
+          runActive: false,
+          runTimer: 0,
+          runDur: 5,
+
+          init: function () {
+            var cfg = STAGES[this.stageIdx];
+            this.dead = false;
+            this.stageDone = false;
+            this.collected = 0;
+            this.popups = [];
+            this.chaseActive = false;
+            this.dangerLevel = 0;
+            this.px = 100;
+            this.py = 100;
+            this.pDir = 0;
+            this.pWalk = 0;
+            this.pMoving = false;
+            this.walls = makeWalls(cfg.layout);
+            this.dashCD = 0;
+            this.dashActive = false;
+            this.dashTimer = 0;
+            this.runCD = 0;
+            this.runActive = false;
+            this.runTimer = 0;
+            this.shakeTimer = 0;
+
+            this.items = [];
+            for (var i = 0; i < 4; i++) {
+              var ix,
+                iy,
+                tries = 0,
+                ok;
+              do {
+                ix = 70 + Math.random() * (MAP_W - 140);
+                iy = 70 + Math.random() * (MAP_H - 140);
+                ok = true;
+                if (Math.hypot(ix - 100, iy - 100) < 140) ok = false;
+                for (var w = 0; w < this.walls.length && ok; w++)
+                  if (
+                    rcCollide(
+                      this.walls[w].x,
+                      this.walls[w].y,
+                      this.walls[w].w,
+                      this.walls[w].h,
+                      ix,
+                      iy,
+                      32,
+                    )
+                  )
+                    ok = false;
+                for (var j = 0; j < this.items.length && ok; j++)
+                  if (
+                    Math.hypot(ix - this.items[j].x, iy - this.items[j].y) < 90
+                  )
+                    ok = false;
+                tries++;
+              } while (!ok && tries < 400);
+              this.items.push({
+                x: ix,
+                y: iy,
+                emoji: cfg.itemEmojis[i],
+                collected: false,
+                idx: i,
+                pulse: Math.random() * Math.PI * 2,
+              });
+            }
+
+            this.ghosts = [];
+            for (var i = 0; i < cfg.ghostCount; i++) {
+              var type = cfg.ghostTypes[i % cfg.ghostTypes.length];
+              var gx,
+                gy,
+                tries = 0,
+                ok;
+              do {
+                gx = 120 + Math.random() * (MAP_W - 240);
+                gy = 120 + Math.random() * (MAP_H - 240);
+                ok = true;
+                if (Math.hypot(gx - 100, gy - 100) < 280) ok = false;
+                for (var w = 0; w < this.walls.length && ok; w++)
+                  if (
+                    rcCollide(
+                      this.walls[w].x,
+                      this.walls[w].y,
+                      this.walls[w].w,
+                      this.walls[w].h,
+                      gx,
+                      gy,
+                      20,
+                    )
+                  )
+                    ok = false;
+                tries++;
+              } while (!ok && tries < 300);
+              this.ghosts.push({
+                x: gx,
+                y: gy,
+                type: type,
+                speed: cfg.ghostSpeed,
+                chaseRange: cfg.chaseRange,
+                state: "wander",
+                wTimer: Math.random() * 2,
+                wdx: Math.random() * 2 - 1,
+                wdy: Math.random() * 2 - 1,
+                phase: Math.random() * Math.PI * 2,
+                screamTimer: 0,
+                jsTriggered: false,
+                lastJSCheck: 0,
+              });
+            }
+
+            this.particles = [];
+            for (var i = 0; i < 60; i++)
+              this.particles.push({
+                x: Math.random() * MAP_W,
+                y: Math.random() * MAP_H,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: -0.03 - Math.random() * 0.2,
+                alpha: 0.02 + Math.random() * 0.1,
+                r: 1 + Math.random() * 3,
+              });
+
+            this.camX = this.px - canvas.width / 2;
+            this.camY = this.py - canvas.height / 2;
+            document.getElementById("h-stage").textContent = this.stageIdx + 1;
+            document.getElementById("h-items").textContent = "0 / 4";
+            document.getElementById("h-danger").textContent = "🟢 AMAN";
+            document.getElementById("h-danger").style.color = "#88ffaa";
+            document.getElementById("stage-label").textContent =
+              STAGES[this.stageIdx].name;
+            document.getElementById("stage-label").style.display = "block";
+            document.getElementById("hud").style.display = "flex";
+            document.getElementById("items-bar").style.display = "flex";
+            document.getElementById("skill-bar").style.display = "flex";
+            document.getElementById("hint").style.display = "block";
+            document.getElementById("stage-banner").style.opacity = "0";
+            for (var i = 0; i < 4; i++)
+              document.getElementById("sl" + i).classList.remove("done");
+            this.updateSkillUI();
+          },
+
+          updateSkillUI: function () {
+            // Dash
+            var dready = this.dashCD <= 0 && !this.dashActive;
+            var dsk = document.getElementById("sk-dash");
+            dsk.className =
+              "skill-slot" +
+              (dready ? " ready" : "") +
+              (this.dashActive ? " active-skill" : "");
+            document.getElementById("sk-dash-cd").style.width =
+              (this.dashCD > 0 ? (this.dashCD / this.dashMaxCD) * 100 : 0) +
+              "%";
+            // Run
+            var rready = this.runCD <= 0 && !this.runActive;
+            var rsk = document.getElementById("sk-run");
+            rsk.className =
+              "skill-slot" +
+              (rready ? " ready" : "") +
+              (this.runActive ? " active-skill" : "");
+            document.getElementById("sk-run-cd").style.width =
+              (this.runCD > 0 ? (this.runCD / this.runMaxCD) * 100 : 0) +
+              (this.runActive ? (this.runTimer / this.runDur) * 100 : 0) +
+              "%";
+          },
+
+          start: function () {
+            this.stageIdx = 0;
+            document.getElementById("title-screen").classList.add("hide");
+            document.getElementById("gameover-screen").classList.add("hide");
+            document.getElementById("win-screen").classList.add("hide");
+            this.running = true;
+            this.init();
+            this.lastTime = performance.now();
+            if (this.raf) cancelAnimationFrame(this.raf);
+            var self = this;
+            this.raf = requestAnimationFrame(function (t) {
+              self.loop(t);
+            });
+          },
+          restart: function () {
+            document.getElementById("gameover-screen").classList.add("hide");
+            this.running = true;
+            this.init();
+            this.lastTime = performance.now();
+            var self = this;
+            if (this.raf) cancelAnimationFrame(this.raf);
+            this.raf = requestAnimationFrame(function (t) {
+              self.loop(t);
+            });
+          },
+          toTitle: function () {
+            this.running = false;
+            if (this.raf) cancelAnimationFrame(this.raf);
+            document.getElementById("gameover-screen").classList.add("hide");
+            document.getElementById("win-screen").classList.add("hide");
+            document.getElementById("hud").style.display = "none";
+            document.getElementById("items-bar").style.display = "none";
+            document.getElementById("skill-bar").style.display = "none";
+            document.getElementById("stage-label").style.display = "none";
+            document.getElementById("warn").style.display = "none";
+            document.getElementById("hint").style.display = "none";
+            document.getElementById("title-screen").classList.remove("hide");
+            document.getElementById("danger-vignette").style.cssText = "";
+            jsCanvas.style.display = "none";
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            fogCtx.clearRect(0, 0, fogCanvas.width, fogCanvas.height);
+          },
+          loop: function (now) {
+            if (!this.running) return;
+            var dt = Math.min((now - this.lastTime) / 1000, 0.045);
+            this.lastTime = now;
+            if (!this.dead && !this.stageDone) this.update(dt, now);
+            JS.update(dt);
+            this.draw(now);
+            var self = this;
+            this.raf = requestAnimationFrame(function (t) {
+              self.loop(t);
+            });
+          },
+
+          update: function (dt, now) {
+            var cfg = STAGES[this.stageIdx];
+
+            // Skills cooldown
+            if (this.dashCD > 0) this.dashCD = Math.max(0, this.dashCD - dt);
+            if (this.dashActive) {
+              this.dashTimer += dt;
+              if (this.dashTimer >= this.dashDur) {
+                this.dashActive = false;
+                this.dashCD = this.dashMaxCD;
+              }
+            }
+            if (this.runCD > 0) this.runCD = Math.max(0, this.runCD - dt);
+            if (this.runActive) {
+              this.runTimer += dt;
+              if (this.runTimer >= this.runDur) {
+                this.runActive = false;
+                this.runCD = this.runMaxCD;
+              }
+            }
+            // Activate dash (SPACE, one press)
+            if (
+              this.keys.space &&
+              this.spaceWasUp &&
+              this.dashCD <= 0 &&
+              !this.dashActive
+            ) {
+              var dx = 0,
+                dy = 0;
+              if (this.keys.left) dx = -1;
+              if (this.keys.right) dx += 1;
+              if (this.keys.up) dy = -1;
+              if (this.keys.down) dy += 1;
+              var dl = Math.hypot(dx, dy);
+              if (dl === 0) {
+                dx = Math.cos(this.pDir);
+                dy = Math.sin(this.pDir);
+              } else {
+                dx /= dl;
+                dy /= dl;
+              }
+              this.dashActive = true;
+              this.dashTimer = 0;
+              this.dashVx = dx * 580;
+              this.dashVy = dy * 580;
+              this.spaceWasUp = false;
+            }
+            if (!this.keys.space) this.spaceWasUp = true;
+            // Activate run (SHIFT)
+            if (this.keys.shift && this.runCD <= 0 && !this.runActive) {
+              this.runActive = true;
+              this.runTimer = 0;
+            }
+            this.updateSkillUI();
+
+            // Movement
+            var mdx = 0,
+              mdy = 0;
+            if (this.keys.left) mdx -= 1;
+            if (this.keys.right) mdx += 1;
+            if (this.keys.up) mdy -= 1;
+            if (this.keys.down) mdy += 1;
+            var ml = Math.hypot(mdx, mdy);
+            if (ml > 0) {
+              mdx /= ml;
+              mdy /= ml;
+            }
+            this.pMoving = ml > 0 || this.dashActive;
+            if (ml > 0) {
+              this.pDir = Math.atan2(mdy, mdx);
+            }
+            if (this.pMoving)
+              this.pWalk +=
+                dt * 8 * (this.dashActive ? 3 : this.runActive ? 2 : 1);
+
+            var baseSpd = this.dashActive
+              ? this.dashVx
+              : this.runActive
+                ? 330
+                : 210;
+            var spd = baseSpd;
+            var nx, ny;
+            if (this.dashActive) {
+              nx = this.px + this.dashVx * dt;
+              ny = this.py + this.dashVy * dt;
+            } else {
+              nx = this.px + mdx * spd * dt;
+              ny = this.py + mdy * spd * dt;
+            }
+
+            for (var i = 0; i < this.walls.length; i++) {
+              var w = this.walls[i];
+              if (rcCollide(w.x, w.y, w.w, w.h, nx, ny, this.pRadius)) {
+                var r = rcResolve(nx, ny, this.pRadius, w.x, w.y, w.w, w.h);
+                nx = r.x;
+                ny = r.y;
+                if (this.dashActive) {
+                  this.dashActive = false;
+                  this.dashCD = this.dashMaxCD * 0.4;
+                }
+              }
+            }
+            this.px = Math.max(
+              this.pRadius,
+              Math.min(MAP_W - this.pRadius, nx),
+            );
+            this.py = Math.max(
+              this.pRadius,
+              Math.min(MAP_H - this.pRadius, ny),
+            );
+
+            // Camera
+            this.camX += (this.px - canvas.width / 2 - this.camX) * 8 * dt;
+            this.camY += (this.py - canvas.height / 2 - this.camY) * 8 * dt;
+            this.camX = Math.max(0, Math.min(MAP_W - canvas.width, this.camX));
+            this.camY = Math.max(0, Math.min(MAP_H - canvas.height, this.camY));
+
+            // Screen shake
+            if (this.shakeTimer > 0)
+              this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+
+            // Items
+            for (var i = 0; i < this.items.length; i++) {
+              var it = this.items[i];
+              if (it.collected) continue;
+              if (Math.hypot(this.px - it.x, this.py - it.y) < 32) {
+                it.collected = true;
+                this.collected++;
+                document.getElementById("sl" + it.idx).classList.add("done");
+                document.getElementById("h-items").textContent =
+                  this.collected + " / 4";
+                this.popups.push({
+                  x: it.x,
+                  y: it.y - 20,
+                  text: "✨ DAPAT! ✨",
+                  life: 1.2,
+                  maxLife: 1.2,
+                });
+                if (this.collected >= 4) {
+                  this.stageDone = true;
+                  var isLast = this.stageIdx + 1 >= STAGES.length;
+                  this.showBanner(isLast ? "🔥 KABUR! 🔥" : "✅ STAGE CLEAR!");
+                  var self = this;
+                  setTimeout(
+                    function () {
+                      if (isLast) self.showWin();
+                      else {
+                        self.stageIdx++;
+                        self.init();
+                        self.running = true;
+                      }
+                    },
+                    isLast ? 2000 : 1600,
+                  );
+                  return;
+                }
+              }
+              it.pulse += dt * 4;
+            }
+
+            // Ghosts
+            var minDist = Infinity,
+              chasing = false;
+            for (var i = 0; i < this.ghosts.length; i++) {
+              var g = this.ghosts[i];
+              var dist = Math.hypot(this.px - g.x, this.py - g.y);
+              if (dist < minDist) minDist = dist;
+              if (dist < g.chaseRange) {
+                g.state = "chase";
+                chasing = true;
+              } else if (dist > g.chaseRange * 1.25) {
+                g.state = "wander";
+              }
+
+              var vx, vy;
+              if (g.state === "chase") {
+                // Ghost gets faster when closer
+                var ang = Math.atan2(this.py - g.y, this.px - g.x);
+                var boost = 1 + ((g.chaseRange - dist) / g.chaseRange) * 0.8;
+                // Run skill: player faster, ghost same
+                var effSpeed =
+                  g.speed *
+                  (this.runActive ? 0.75 : 1) *
+                  (this.dashActive && dist < 80 ? 0.3 : 1);
+                vx = Math.cos(ang) * effSpeed * boost;
+                vy = Math.sin(ang) * effSpeed * boost;
+
+                // Jumpscare trigger at mid-range (not on touch)
+                if (
+                  !g.jsTriggered &&
+                  dist < g.chaseRange * 0.55 &&
+                  dist > 80 &&
+                  now - g.lastJSCheck > 3000 &&
+                  !JS.active
+                ) {
+                  if (Math.random() < 0.025) {
+                    g.jsTriggered = true;
+                    g.lastJSCheck = now;
+                    JS.trigger(g.type);
+                  }
+                }
+                if (dist > g.chaseRange * 0.7) g.jsTriggered = false;
+
+                if (dist < 22) {
+                  this.die(g.type);
+                  return;
+                }
+              } else {
+                g.wTimer -= dt;
+                if (g.wTimer <= 0) {
+                  g.wTimer = 1.6 + Math.random() * 2.5;
+                  g.wdx = Math.random() * 2 - 1;
+                  g.wdy = Math.random() * 2 - 1;
+                  var wl = Math.hypot(g.wdx, g.wdy);
+                  if (wl > 0) {
+                    g.wdx /= wl;
+                    g.wdy /= wl;
+                  }
+                }
+                vx = g.wdx * g.speed * 0.38;
+                vy = g.wdy * g.speed * 0.38;
+              }
+              g.phase += dt * 2.5;
+
+              var gx = g.x + vx * dt,
+                gy = g.y + vy * dt;
+              for (var j = 0; j < this.walls.length; j++) {
+                var w = this.walls[j];
+                if (rcCollide(w.x, w.y, w.w, w.h, gx, gy, 16)) {
+                  var res = rcResolve(gx, gy, 16, w.x, w.y, w.w, w.h);
+                  gx = res.x;
+                  gy = res.y;
+                  if (g.state === "wander") {
+                    g.wdx *= -1;
+                    g.wdy *= -1;
+                    g.wTimer = 0.5;
+                  } else {
+                    // Ghost tries to go around walls
+                    var altAng =
+                      Math.atan2(this.py - g.y, this.px - g.x) + Math.PI * 0.4;
+                    var altGx = g.x + Math.cos(altAng) * g.speed * dt,
+                      altGy = g.y + Math.sin(altAng) * g.speed * dt;
+                    var blocked2 = false;
+                    for (var k = 0; k < this.walls.length; k++)
+                      if (
+                        rcCollide(
+                          this.walls[k].x,
+                          this.walls[k].y,
+                          this.walls[k].w,
+                          this.walls[k].h,
+                          altGx,
+                          altGy,
+                          16,
+                        )
+                      ) {
+                        blocked2 = true;
+                        break;
+                      }
+                    if (!blocked2) {
+                      gx = altGx;
+                      gy = altGy;
+                    }
+                  }
+                }
+              }
+              g.x = Math.max(16, Math.min(MAP_W - 16, gx));
+              g.y = Math.max(16, Math.min(MAP_H - 16, gy));
+            }
+
+            this.dangerLevel = Math.max(0, Math.min(1, 1 - minDist / 340));
+            this.chaseActive = chasing;
+
+            var dv = document.getElementById("danger-vignette");
+            if (!JS.active) {
+              if (chasing && this.dangerLevel > 0.35) {
+                var pulse = 0.45 + Math.sin(now * 0.015) * 0.35;
+                var a = Math.min(0.75, this.dangerLevel * 0.85) * pulse;
+                dv.style.background =
+                  "radial-gradient(ellipse,transparent 15%,rgba(139,0,0," +
+                  a +
+                  ") 100%)";
+                dv.style.opacity = "1";
+              } else {
+                dv.style.opacity = "0";
+              }
+            }
+
+            for (var i = 0; i < this.particles.length; i++) {
+              var p = this.particles[i];
+              p.x += p.vx;
+              p.y += p.vy;
+              if (p.y < 0) {
+                p.y = MAP_H;
+                p.x = Math.random() * MAP_W;
+              }
+              if (p.x < 0 || p.x > MAP_W) p.x = Math.random() * MAP_W;
+            }
+            for (var i = this.popups.length - 1; i >= 0; i--) {
+              this.popups[i].life -= dt;
+              if (this.popups[i].life <= 0) this.popups.splice(i, 1);
+            }
+
+            document.getElementById("warn").style.display = chasing
+              ? "block"
+              : "none";
+            var hd = document.getElementById("h-danger");
+            if (chasing) {
+              hd.textContent = "🔴 BURUAN!";
+              hd.style.color = "#ff6666";
+            } else {
+              hd.textContent = "🟢 AMAN";
+              hd.style.color = "#88ffaa";
+            }
+          },
+
+          die: function (ghostType) {
+            if (this.dead) return;
+            this.dead = true;
+            // Big jumpscare on death
+            JS.trigger(ghostType);
+            JS.duration = 1.4;
+            document.getElementById("go-reason").textContent =
+              "Ditangkap oleh " + ghostType + "! Roh jahat merasukimu.";
+            var overlay = document.createElement("div");
+            overlay.style.cssText =
+              "position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(180,0,0,.8);z-index:45;pointer-events:none;transition:opacity 1s";
+            document.body.appendChild(overlay);
+            setTimeout(function () {
+              overlay.style.opacity = "0";
+            }, 200);
+            setTimeout(function () {
+              overlay.remove();
+              document
+                .getElementById("gameover-screen")
+                .classList.remove("hide");
+            }, 1800);
+          },
+          showWin: function () {
+            this.running = false;
+            document.getElementById("hud").style.display = "none";
+            document.getElementById("items-bar").style.display = "none";
+            document.getElementById("skill-bar").style.display = "none";
+            document.getElementById("stage-label").style.display = "none";
+            document.getElementById("warn").style.display = "none";
+            document.getElementById("hint").style.display = "none";
+            document.getElementById("win-screen").classList.remove("hide");
+          },
+          showBanner: function (text) {
+            var el = document.getElementById("stage-banner");
+            el.textContent = text;
+            el.style.opacity = "1";
+            setTimeout(function () {
+              el.style.opacity = "0";
+            }, 1600);
+          },
+
+          draw: function (now) {
+            var cfg = STAGES[this.stageIdx];
+            var W = canvas.width,
+              H = canvas.height;
+            // Screen shake offset
+            var shk =
+              this.shakeTimer > 0
+                ? (Math.random() - 0.5) * 10 * this.shakeTimer
+                : 0;
+            var shy =
+              this.shakeTimer > 0
+                ? (Math.random() - 0.5) * 10 * this.shakeTimer
+                : 0;
+            var cx = Math.round(this.camX + shk),
+              cy = Math.round(this.camY + shy);
+
+            ctx.clearRect(0, 0, W, H);
+            ctx.save();
+            ctx.translate(-cx, -cy);
+
+            // Floor
+            ctx.fillStyle = cfg.floorColor;
+            ctx.fillRect(0, 0, MAP_W, MAP_H);
+            // Grid
+            ctx.strokeStyle = "rgba(0,0,0,0.18)";
+            ctx.lineWidth = 1;
+            for (var x = 0; x < MAP_W; x += 48) {
+              ctx.beginPath();
+              ctx.moveTo(x, 0);
+              ctx.lineTo(x, MAP_H);
+              ctx.stroke();
+            }
+            for (var y = 0; y < MAP_H; y += 48) {
+              ctx.beginPath();
+              ctx.moveTo(0, y);
+              ctx.lineTo(MAP_W, y);
+              ctx.stroke();
+            }
+            // Floor stains for hospital
+            if (cfg.layout === "hospital") {
+              ctx.fillStyle = "rgba(100,0,0,0.06)";
+              for (var i = 0; i < 15; i++) {
+                var fx = 80 + i * 85,
+                  fy = 60 + (i % 6) * 140;
+                ctx.beginPath();
+                ctx.ellipse(
+                  fx,
+                  fy,
+                  20 + (i % 7) * 5,
+                  8 + (i % 4) * 4,
+                  i * 0.5,
+                  0,
+                  Math.PI * 2,
+                );
+                ctx.fill();
+              }
+            }
+
+            // Walls
+            for (var i = 0; i < this.walls.length; i++) {
+              var w = this.walls[i];
+              ctx.fillStyle = "rgba(0,0,0,0.5)";
+              ctx.fillRect(w.x + 4, w.y + 4, w.w, w.h);
+              ctx.fillStyle = cfg.wallColor;
+              ctx.fillRect(w.x, w.y, w.w, w.h);
+              ctx.fillStyle = cfg.accentColor;
+              ctx.fillRect(w.x, w.y, w.w, 5);
+              // Hospital tile pattern on walls
+              if (cfg.layout === "hospital") {
+                ctx.strokeStyle = "rgba(255,255,255,0.05)";
+                ctx.lineWidth = 1;
+                ctx.strokeRect(w.x + 1, w.y + 1, w.w - 2, w.h - 2);
+              }
+            }
+
+            var visionR = cfg.visionR;
+
+            // Items
+            for (var i = 0; i < this.items.length; i++) {
+              var it = this.items[i];
+              if (it.collected) continue;
+              var d = Math.hypot(this.px - it.x, this.py - it.y);
+              if (d > visionR + 60) continue;
+              var pulse = Math.sin(it.pulse) * 0.5 + 0.5;
+              // Glow ring
+              ctx.beginPath();
+              ctx.arc(it.x, it.y, 18 + pulse * 4, 0, Math.PI * 2);
+              ctx.fillStyle = "rgba(255,200,100," + (0.08 + pulse * 0.08) + ")";
+              ctx.fill();
+              ctx.font = '26px "Segoe UI Emoji"';
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.shadowBlur = 14;
+              ctx.shadowColor = "#ffcc88";
+              ctx.fillStyle = "#fff3cc";
+              ctx.fillText(it.emoji, it.x, it.y - pulse * 4);
+              ctx.shadowBlur = 0;
+            }
+
+            // Particles
+            for (var i = 0; i < this.particles.length; i++) {
+              var p = this.particles[i];
+              if (Math.hypot(this.px - p.x, this.py - p.y) > visionR + 40)
+                continue;
+              ctx.fillStyle = "rgba(255,240,200," + p.alpha * 0.5 + ")";
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Ghosts
+            for (var i = 0; i < this.ghosts.length; i++) {
+              var g = this.ghosts[i];
+              var dist = Math.hypot(this.px - g.x, this.py - g.y);
+              if (dist > visionR + 30) continue;
+              this.drawGhost(g, now, dist, visionR);
+            }
+
+            // Dash trail
+            if (this.dashActive) {
+              ctx.globalAlpha = 0.3;
+              ctx.fillStyle = "#88aaff";
+              ctx.beginPath();
+              ctx.arc(
+                this.px - this.dashVx * 0.04,
+                this.py - this.dashVy * 0.04,
+                this.pRadius * 0.8,
+                0,
+                Math.PI * 2,
+              );
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(
+                this.px - this.dashVx * 0.08,
+                this.py - this.dashVy * 0.08,
+                this.pRadius * 0.5,
+                0,
+                Math.PI * 2,
+              );
+              ctx.fill();
+              ctx.globalAlpha = 1;
+            }
+
+            // Player
+            this.drawPlayer(now);
+
+            // Popups
+            for (var i = 0; i < this.popups.length; i++) {
+              var p = this.popups[i],
+                t = p.life / p.maxLife;
+              ctx.globalAlpha = t;
+              ctx.fillStyle = "#ffdd99";
+              ctx.font = "bold 16px sans-serif";
+              ctx.textAlign = "center";
+              ctx.fillText(p.text, p.x, p.y - (1 - t) * 36);
+              ctx.globalAlpha = 1;
+            }
+
+            ctx.restore();
+
+            // FOG - separate canvas
+            var psx = this.px - cx,
+              psy = this.py - cy;
+            this.drawFog(visionR, psx, psy, W, H);
+          },
+
+          // Humanoid player with body, arms, legs
+          drawPlayer: function (now) {
+            var x = this.px,
+              y = this.py;
+            var walk = this.pWalk;
+            var dir = this.pDir;
+            var running = this.runActive,
+              dashing = this.dashActive;
+            var legSwing = Math.sin(walk) * 0.45;
+            var armSwing = Math.sin(walk + Math.PI) * 0.3;
+            var bobY = this.pMoving ? Math.abs(Math.sin(walk)) * 3 : 0;
+            ctx.save();
+            ctx.translate(x, y - bobY);
+
+            // Shadow
+            ctx.fillStyle = "rgba(0,0,0,0.35)";
+            ctx.beginPath();
+            ctx.ellipse(0, 14, 10, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Glow if dashing
+            if (dashing) {
+              ctx.shadowBlur = 20;
+              ctx.shadowColor = "#88aaff";
+            } else if (running) {
+              ctx.shadowBlur = 12;
+              ctx.shadowColor = "#ffaa44";
+            }
+
+            // Legs
+            var legL = 12,
+              legOff = 5;
+            // Left leg
+            ctx.fillStyle = this.chaseActive ? "#8b4513" : "#5a3010";
+            ctx.save();
+            ctx.translate(-legOff, 6);
+            ctx.rotate(legSwing);
+            ctx.fillRect(-3, 0, 6, legL);
+            ctx.fillStyle = "#3a200a";
+            ctx.fillRect(-4, legL - 1, 8, 4); // shoe
+            ctx.restore();
+            // Right leg
+            ctx.save();
+            ctx.translate(legOff, 6);
+            ctx.rotate(-legSwing);
+            ctx.fillStyle = this.chaseActive ? "#8b4513" : "#5a3010";
+            ctx.fillRect(-3, 0, 6, legL);
+            ctx.fillStyle = "#3a200a";
+            ctx.fillRect(-4, legL - 1, 8, 4);
+            ctx.restore();
+
+            // Body
+            var torsoGrad = ctx.createLinearGradient(-8, -12, 8, 8);
+            if (dashing) {
+              torsoGrad.addColorStop(0, "#9999ff");
+              torsoGrad.addColorStop(1, "#4444cc");
+            } else if (running) {
+              torsoGrad.addColorStop(0, "#ffcc66");
+              torsoGrad.addColorStop(1, "#cc8800");
+            } else {
+              torsoGrad.addColorStop(0, "#cc4422");
+              torsoGrad.addColorStop(1, "#882200");
+            }
+            ctx.fillStyle = torsoGrad;
+            ctx.beginPath();
+            ctx.roundRect(-8, -12, 16, 18, 3);
+            ctx.fill();
+
+            // Arms
+            ctx.fillStyle = "#c28050";
+            // Left arm
+            ctx.save();
+            ctx.translate(-10, -5);
+            ctx.rotate(-armSwing - 0.2);
+            ctx.fillRect(-3, 0, 6, 12);
+            ctx.restore();
+            // Right arm
+            ctx.save();
+            ctx.translate(10, -5);
+            ctx.rotate(armSwing + 0.2);
+            ctx.fillRect(-3, 0, 6, 12);
+            ctx.restore();
+
+            // Head
+            var headGrad = ctx.createRadialGradient(-2, -22, 2, 0, -20, 10);
+            headGrad.addColorStop(0, "#ffdd99");
+            headGrad.addColorStop(1, "#c26e38");
+            ctx.fillStyle = headGrad;
+            ctx.shadowBlur = 0;
+            ctx.beginPath();
+            ctx.arc(0, -20, 10, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Eyes (look in direction of movement)
+            var ex = Math.cos(dir) * 2.5,
+              ey = Math.sin(dir) * 2.5;
+            ctx.fillStyle = "white";
+            ctx.beginPath();
+            ctx.ellipse(
+              -3.5 + ex * 0.3,
+              -20.5 + ey * 0.3,
+              2.8,
+              3.2,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(
+              3.5 + ex * 0.3,
+              -20.5 + ey * 0.3,
+              2.8,
+              3.2,
+              0,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill();
+            ctx.fillStyle = this.chaseActive ? "#aa0000" : "#222";
+            ctx.beginPath();
+            ctx.arc(-3.5 + ex, -20.5 + ey, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(3.5 + ex, -20.5 + ey, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Fear sweat if chasing
+            if (this.chaseActive && !dashing) {
+              ctx.fillStyle = "rgba(150,220,255,0.7)";
+              ctx.beginPath();
+              ctx.arc(8, -24, 2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(-9, -22, 1.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            ctx.restore();
+          },
+
+          // Scary canvas-drawn ghosts (full body, not just head)
+          drawGhost: function (g, now, dist, visionR) {
+            var x = g.x,
+              y = g.y;
+            var bob = Math.sin(g.phase) * 3;
+            var chase = g.state === "chase";
+            // Fade at edge of vision
+            var fadeAlpha =
+              dist > visionR - 40
+                ? Math.max(0, 1 - (dist - (visionR - 40)) / 40)
+                : 1;
+            if (fadeAlpha <= 0) return;
+            ctx.globalAlpha = fadeAlpha;
+
+            var t = g.type;
+
+            // ============ POCONG - TUBUH UTUH DENGAN KAIN KAFAN ============
+            if (t === "Pocong") {
+              ctx.save();
+              ctx.translate(x, y + bob);
+
+              // Tubuh utama (kain kafan)
+              var bodyGrad = ctx.createLinearGradient(-12, -20, 12, 20);
+              bodyGrad.addColorStop(0, chase ? "#eef8ff" : "#d8eeff");
+              bodyGrad.addColorStop(1, chase ? "#cce0ff" : "#bbd4ff");
+              ctx.fillStyle = bodyGrad;
+              ctx.shadowBlur = chase ? 35 : 18;
+              ctx.shadowColor = "#aaddff";
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 14, 28, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Bagian kepala (terbungkus)
+              ctx.fillStyle = "#e0e8ff";
+              ctx.beginPath();
+              ctx.ellipse(0, -15, 12, 14, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Lilitan kain (wrap lines)
+              ctx.strokeStyle = "rgba(100,120,160,0.5)";
+              ctx.lineWidth = 2;
+              for (var i = -3; i <= 3; i++) {
+                ctx.beginPath();
+                ctx.moveTo(-14, i * 6);
+                ctx.lineTo(14, i * 6);
+                ctx.stroke();
+              }
+
+              // Ikat kepala (tali pocong)
+              ctx.fillStyle = "#aa9977";
+              ctx.beginPath();
+              ctx.ellipse(0, -22, 10, 4, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mata hitam berlubang
+              ctx.fillStyle = "#000022";
+              ctx.shadowBlur = 15;
+              ctx.shadowColor = "#0000aa";
+              ctx.beginPath();
+              ctx.ellipse(-5, -17, 3, 5, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.ellipse(5, -17, 3, 5, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mulut jahitan
+              ctx.strokeStyle = "#334455";
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(-8, -10);
+              ctx.lineTo(0, -8);
+              ctx.lineTo(8, -10);
+              ctx.stroke();
+              for (var i = -1; i <= 1; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 3, -9);
+                ctx.lineTo(i * 3, -5);
+                ctx.stroke();
+              }
+
+              // Efek chase: air mata hitam
+              if (chase) {
+                ctx.fillStyle = "rgba(0,0,40,0.7)";
+                ctx.beginPath();
+                ctx.moveTo(-5, -12);
+                ctx.bezierCurveTo(-6, -5, -8, 0, -5, 8);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(5, -12);
+                ctx.bezierCurveTo(6, -5, 8, 0, 5, 8);
+                ctx.fill();
+              }
+              ctx.restore();
+
+              // ============ KUNTILANAK - TUBUH DENGAN RAMBUT PANJANG ============
+            } else if (t === "Kuntilanak") {
+              ctx.save();
+              ctx.translate(x, y + bob);
+
+              // Rambut panjang menjuntai
+              for (var i = -8; i <= 8; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 2.5, -18);
+                ctx.quadraticCurveTo(
+                  i * 2.5 + Math.sin(now * 0.005 + i) * 3,
+                  5,
+                  i * 2.5 + Math.sin(now * 0.003 + i) * 5,
+                  25,
+                );
+                ctx.strokeStyle = chase ? "#1a000d" : "#2a0015";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+              }
+
+              // Gaun putih panjang
+              var dressGrad = ctx.createLinearGradient(-10, -10, 10, 20);
+              dressGrad.addColorStop(0, "#f5e8f0");
+              dressGrad.addColorStop(1, "#e0d0dc");
+              ctx.fillStyle = dressGrad;
+              ctx.shadowBlur = 20;
+              ctx.shadowColor = "#ff88bb";
+              ctx.beginPath();
+              ctx.ellipse(0, 5, 12, 22, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Wajah pucat
+              ctx.fillStyle = "#f0e0ea";
+              ctx.beginPath();
+              ctx.ellipse(0, -8, 9, 12, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mata putih tanpa pupil
+              ctx.fillStyle = "#ffffff";
+              ctx.shadowBlur = 10;
+              ctx.beginPath();
+              ctx.ellipse(-4, -12, 3, 4, -0.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.ellipse(4, -12, 3, 4, 0.2, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mulut berdarah
+              ctx.fillStyle = "#8b0000";
+              ctx.beginPath();
+              ctx.ellipse(0, -3, 7, 3, 0, 0, Math.PI);
+              ctx.fill();
+
+              // Darah menetes
+              if (chase) {
+                ctx.fillStyle = "#cc0000";
+                ctx.beginPath();
+                ctx.moveTo(-2, 0);
+                ctx.lineTo(0, 6);
+                ctx.lineTo(2, 0);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(-1, 6);
+                ctx.lineTo(0, 12);
+                ctx.lineTo(1, 6);
+                ctx.fill();
+              }
+              ctx.restore();
+
+              // ============ GENDERUWO - TUBUH BESAR BERBULU ============
+            } else if (t === "Genderuwo") {
+              ctx.save();
+              ctx.translate(x, y + bob);
+
+              // Tubuh besar kekar
+              ctx.fillStyle = "#1a0f05";
+              ctx.shadowBlur = chase ? 50 : 25;
+              ctx.shadowColor = "#ff4400";
+              ctx.beginPath();
+              ctx.ellipse(0, 5, 18, 28, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Kepala besar
+              ctx.fillStyle = "#2a1808";
+              ctx.beginPath();
+              ctx.ellipse(0, -15, 15, 16, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mata menyala oranye
+              ctx.fillStyle = "#ff6600";
+              ctx.shadowBlur = 20;
+              ctx.beginPath();
+              ctx.ellipse(-6, -18, 4, 5, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.ellipse(6, -18, 4, 5, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = "#ffcc00";
+              ctx.beginPath();
+              ctx.arc(-6, -18, 2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(6, -18, 2, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Taring besar
+              ctx.fillStyle = "#e8d8b0";
+              ctx.shadowBlur = 0;
+              ctx.beginPath();
+              ctx.moveTo(-6, -8);
+              ctx.lineTo(-3, 0);
+              ctx.lineTo(-9, 0);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.moveTo(6, -8);
+              ctx.lineTo(3, 0);
+              ctx.lineTo(9, 0);
+              ctx.fill();
+
+              // Bulu di badan
+              ctx.strokeStyle = "#3a2008";
+              ctx.lineWidth = 2;
+              for (var i = 0; i < 12; i++) {
+                ctx.beginPath();
+                ctx.moveTo(-12 + i * 2, 5);
+                ctx.lineTo(-12 + i * 2 + Math.random() * 4, 15);
+                ctx.stroke();
+              }
+
+              if (chase) {
+                ctx.fillStyle = "#ff4422";
+                ctx.font = "bold 11px monospace";
+                ctx.textAlign = "center";
+                ctx.fillText("GENDERUWO", 0, -35);
+              }
+              ctx.restore();
+
+              // ============ SUSTER NGESOT - TUBUH MERAYAP ============
+            } else if (t === "Suster Ngesot") {
+              ctx.save();
+              ctx.translate(x, y + bob + 5);
+
+              // Tubuh merayap
+              ctx.fillStyle = "#e8e8e8";
+              ctx.shadowBlur = chase ? 35 : 15;
+              ctx.shadowColor = "#ff2222";
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 12, 16, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Gaun perawat
+              ctx.fillStyle = "white";
+              ctx.beginPath();
+              ctx.moveTo(-10, -5);
+              ctx.lineTo(0, -12);
+              ctx.lineTo(10, -5);
+              ctx.fill();
+
+              // Topi perawat
+              ctx.fillStyle = "white";
+              ctx.beginPath();
+              ctx.rect(-8, -18, 16, 6);
+              ctx.fill();
+              ctx.fillStyle = "#cc0000";
+              ctx.fillRect(-2, -16, 4, 5);
+
+              // Wajah
+              ctx.fillStyle = "#f0d8d0";
+              ctx.beginPath();
+              ctx.ellipse(0, -8, 8, 9, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mata hitam dengan pupil merah
+              ctx.fillStyle = "#000000";
+              ctx.beginPath();
+              ctx.ellipse(-3, -10, 2, 3, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.ellipse(3, -10, 2, 3, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = "#ff0000";
+              ctx.beginPath();
+              ctx.arc(-3, -10, 1, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(3, -10, 1, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mulut menganga
+              ctx.fillStyle = "#5a0000";
+              ctx.beginPath();
+              ctx.ellipse(0, -2, 6, 4, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Lengan merayap
+              ctx.fillStyle = "#d0c0c0";
+              ctx.save();
+              ctx.translate(-10, -2);
+              ctx.rotate(-0.6 + Math.sin(g.phase) * 0.4);
+              ctx.fillRect(-2, -2, 5, 12);
+              ctx.restore();
+              ctx.save();
+              ctx.translate(10, -2);
+              ctx.rotate(0.6 - Math.sin(g.phase) * 0.4);
+              ctx.fillRect(-3, -2, 5, 12);
+              ctx.restore();
+
+              // Ekor ngesot (panjang)
+              ctx.fillStyle = "rgba(150,0,0,0.3)";
+              ctx.beginPath();
+              ctx.moveTo(0, 8);
+              ctx.quadraticCurveTo(10, 12, 15, 20);
+              ctx.lineTo(0, 15);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.moveTo(0, 8);
+              ctx.quadraticCurveTo(-10, 12, -15, 20);
+              ctx.lineTo(0, 15);
+              ctx.fill();
+
+              ctx.restore();
+
+              // ============ TUYUL - TUBUH KECIL DENGAN KEPALA BESAR ============
+            } else if (t === "Tuyul") {
+              ctx.save();
+              ctx.translate(x, y + bob);
+
+              // Tubuh kecil
+              ctx.fillStyle = "#7777aa";
+              ctx.shadowBlur = chase ? 25 : 12;
+              ctx.shadowColor = "#8888ff";
+              ctx.beginPath();
+              ctx.ellipse(0, 8, 8, 12, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Kepala besar
+              ctx.fillStyle = "#8888bb";
+              ctx.beginPath();
+              ctx.arc(0, -6, 12, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mata besar hitam
+              ctx.fillStyle = "#000022";
+              ctx.beginPath();
+              ctx.ellipse(-5, -9, 4, 5, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.ellipse(5, -9, 4, 5, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Pupil bercahaya
+              ctx.fillStyle = "#88aaff";
+              ctx.beginPath();
+              ctx.arc(-5, -9, 2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(5, -9, 2, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mulut lebar dengan gigi runcing
+              ctx.fillStyle = "#330033";
+              ctx.beginPath();
+              ctx.ellipse(0, -2, 8, 5, 0, 0, Math.PI);
+              ctx.fill();
+
+              ctx.fillStyle = "#ffeecc";
+              for (var i = 0; i < 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(-6 + i * 3, -2);
+                ctx.lineTo(-4 + i * 3, 2);
+                ctx.lineTo(-8 + i * 3, 2);
+                ctx.fill();
+              }
+
+              // Lengan kurus
+              ctx.strokeStyle = "#666699";
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(-10, 2);
+              ctx.lineTo(-16, 8);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(10, 2);
+              ctx.lineTo(16, 8);
+              ctx.stroke();
+
+              if (chase) {
+                ctx.fillStyle = "#8888ff";
+                ctx.font = "bold 10px monospace";
+                ctx.textAlign = "center";
+                ctx.fillText("TUYUL", 0, -22);
+              }
+              ctx.restore();
+
+              // ============ WEWE GOMBEL - TUBUH TUA DENGAN RAMBUT KUSUT ============
+            } else if (t === "Wewe Gombel") {
+              ctx.save();
+              ctx.translate(x, y + bob);
+
+              // Tubuh bungkuk
+              ctx.fillStyle = "#1e3a1a";
+              ctx.shadowBlur = chase ? 35 : 18;
+              ctx.shadowColor = "#00aa00";
+              ctx.beginPath();
+              ctx.ellipse(0, 5, 13, 22, 0.1, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Rambut kusut panjang
+              ctx.strokeStyle = "#2a5a20";
+              ctx.lineWidth = 3;
+              for (var i = -7; i <= 7; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * 2, -18);
+                ctx.quadraticCurveTo(
+                  i * 2 + Math.sin(now * 0.004 + i) * 5,
+                  -5,
+                  i * 2 + Math.sin(now * 0.002 + i) * 8,
+                  15,
+                );
+                ctx.stroke();
+              }
+
+              // Wajah keriput
+              ctx.fillStyle = "#2a4a20";
+              ctx.beginPath();
+              ctx.ellipse(0, -8, 10, 12, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mata hijau menyala
+              ctx.fillStyle = "#00aa00";
+              ctx.shadowBlur = 15;
+              ctx.beginPath();
+              ctx.ellipse(-4, -12, 3, 4, -0.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.ellipse(4, -12, 3, 4, 0.2, 0, Math.PI * 2);
+              ctx.fill();
+
+              ctx.fillStyle = "#00ff00";
+              ctx.beginPath();
+              ctx.arc(-4, -12, 1.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(4, -12, 1.5, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Mulut ompong
+              ctx.fillStyle = "#0a2a08";
+              ctx.beginPath();
+              ctx.moveTo(-6, -2);
+              ctx.quadraticCurveTo(0, 2, 6, -2);
+              ctx.fill();
+
+              // Gigi tersisa
+              ctx.fillStyle = "#ccaa88";
+              ctx.beginPath();
+              ctx.moveTo(-2, -1);
+              ctx.lineTo(0, 3);
+              ctx.lineTo(2, -1);
+              ctx.fill();
+
+              if (chase) {
+                ctx.fillStyle = "#44cc44";
+                ctx.font = "bold 10px monospace";
+                ctx.textAlign = "center";
+                ctx.fillText("WEWE GOMBEL", 0, -30);
+              }
+              ctx.restore();
+            }
+
+            ctx.shadowBlur = 0;
+            ctx.globalAlpha = 1;
+          },
+
+          drawFog: function (visionR, psx, psy, W, H) {
+            fogCtx.clearRect(0, 0, W, H);
+            fogCtx.fillStyle = "rgba(0,0,0,0.97)";
+            fogCtx.fillRect(0, 0, W, H);
+            fogCtx.globalCompositeOperation = "destination-out";
+            var grd = fogCtx.createRadialGradient(
+              psx,
+              psy,
+              visionR * 0.12,
+              psx,
+              psy,
+              visionR,
+            );
+            grd.addColorStop(0, "rgba(0,0,0,1)");
+            grd.addColorStop(0.6, "rgba(0,0,0,0.92)");
+            grd.addColorStop(0.85, "rgba(0,0,0,0.4)");
+            grd.addColorStop(1, "rgba(0,0,0,0)");
+            fogCtx.fillStyle = grd;
+            fogCtx.beginPath();
+            fogCtx.arc(psx, psy, visionR, 0, Math.PI * 2);
+            fogCtx.fill();
+            fogCtx.globalCompositeOperation = "source-over";
+          },
+        };
+
+        // ============ TAMBAHKAN INI DI DALAM IIFE UTAMA, SETELAH DEFINISI G DAN JS ============
+
+        // Audio System - VERSI SUPER SERAM (tanpa ScriptProcessorNode)
+        class HorrorAudioSystem {
+          constructor() {
+            this.isMuted = false;
+            this.audioContext = null;
+            this.initialized = false;
+            this.bgMusicInterval = null;
+            this.droneInterval = null;
+            this.ambientInterval = null;
+            this.initAudio();
+          }
+
+          initAudio() {
+            try {
+              window.AudioContext =
+                window.AudioContext || window.webkitAudioContext;
+              this.audioContext = new AudioContext();
+              console.log("✅ Audio ready");
+            } catch (e) {
+              console.warn("❌ Web Audio not supported");
+            }
+          }
+
+          resumeAndPlay() {
+            if (!this.audioContext) return;
+            if (this.audioContext.state === "suspended") {
+              this.audioContext.resume().then(() => {
+                console.log("✅ Audio ACTIVE!");
+                this.initialized = true;
+                if (!this.isMuted) this.startHorrorMusic();
+              });
+            } else if (this.audioContext.state === "running") {
+              this.initialized = true;
+              if (!this.isMuted) this.startHorrorMusic();
+            }
+          }
+
+          playSound(freq, dur, vol = 0.5, type = "sawtooth", fadeOut = true) {
+            if (!this.audioContext || this.isMuted) return;
+            if (this.audioContext.state !== "running") return;
+            try {
+              const now = this.audioContext.currentTime;
+              const osc = this.audioContext.createOscillator();
+              const gain = this.audioContext.createGain();
+              const filter = this.audioContext.createBiquadFilter();
+
+              osc.type = type;
+              osc.frequency.value = freq;
+              filter.type = "lowpass";
+              filter.frequency.value = 800;
+
+              osc.connect(filter);
+              filter.connect(gain);
+              gain.connect(this.audioContext.destination);
+
+              gain.gain.setValueAtTime(vol, now);
+              if (fadeOut) {
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+              }
+              osc.start();
+              osc.stop(now + dur);
+            } catch (e) {}
+          }
+
+          // Alternatif white noise tanpa ScriptProcessorNode (pakai BufferSource)
+          playWhiteNoise(duration = 0.4, volume = 0.7) {
+            if (!this.audioContext || this.isMuted) return;
+            if (this.audioContext.state !== "running") return;
+
+            try {
+              const bufferSize = this.audioContext.sampleRate * duration;
+              const buffer = this.audioContext.createBuffer(
+                1,
+                bufferSize,
+                this.audioContext.sampleRate,
+              );
+              const data = buffer.getChannelData(0);
+
+              // Generate white noise
+              for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * 0.8;
+              }
+
+              const source = this.audioContext.createBufferSource();
+              const gainNode = this.audioContext.createGain();
+              const filter = this.audioContext.createBiquadFilter();
+
+              source.buffer = buffer;
+              filter.type = "bandpass";
+              filter.frequency.value = 800;
+              filter.Q.value = 2;
+
+              source.connect(filter);
+              filter.connect(gainNode);
+              gainNode.connect(this.audioContext.destination);
+
+              gainNode.gain.setValueAtTime(
+                volume,
+                this.audioContext.currentTime,
+              );
+              gainNode.gain.exponentialRampToValueAtTime(
+                0.001,
+                this.audioContext.currentTime + duration,
+              );
+
+              source.start();
+              source.stop(this.audioContext.currentTime + duration);
+            } catch (e) {
+              console.warn("White noise error:", e);
+            }
+          }
+
+          // Suara Kuntilanak - tertawa melengking seram
+          playKuntilanak() {
+            this.playSound(440, 0.4, 0.65, "sawtooth");
+            setTimeout(() => this.playSound(660, 0.35, 0.6, "sawtooth"), 150);
+            setTimeout(() => this.playSound(880, 0.5, 0.55, "sawtooth"), 350);
+            setTimeout(() => this.playSound(660, 0.4, 0.5, "sawtooth"), 650);
+            setTimeout(() => this.playSound(440, 0.6, 0.45, "sawtooth"), 900);
+            setTimeout(() => this.playSound(880, 0.1, 0.4, "square"), 1100);
+            setTimeout(() => this.playSound(880, 0.08, 0.35, "square"), 1180);
+          }
+
+          // Suara Tuyul - cekikikan cepat
+          playTuyul() {
+            this.playSound(880, 0.12, 0.5, "square");
+            setTimeout(() => this.playSound(660, 0.1, 0.45, "square"), 100);
+            setTimeout(() => this.playSound(880, 0.1, 0.43, "square"), 190);
+            setTimeout(() => this.playSound(1046, 0.08, 0.4, "square"), 280);
+            setTimeout(() => this.playSound(880, 0.12, 0.38, "square"), 360);
+            setTimeout(() => this.playSound(660, 0.1, 0.35, "square"), 450);
+          }
+
+          // Suara Pocong - suara rantai dan gemerincing
+          playPocong() {
+            this.playSound(110, 0.8, 0.45, "triangle");
+            setTimeout(() => this.playSound(82, 0.7, 0.4, "triangle"), 300);
+            setTimeout(() => this.playSound(65, 1.0, 0.35, "triangle"), 600);
+            setTimeout(() => this.playSound(220, 0.05, 0.3, "square"), 200);
+            setTimeout(() => this.playSound(165, 0.05, 0.28, "square"), 400);
+            setTimeout(() => this.playSound(110, 0.08, 0.25, "square"), 550);
+          }
+
+          // Suara Genderuwo - growl rendah menggelegar
+          playGenderuwo() {
+            this.playSound(55, 0.7, 0.6, "sawtooth");
+            setTimeout(() => this.playSound(65, 0.6, 0.55, "sawtooth"), 300);
+            setTimeout(() => this.playSound(49, 0.8, 0.5, "sawtooth"), 650);
+            setTimeout(() => this.playSound(41, 0.9, 0.45, "sawtooth"), 1000);
+          }
+
+          // Suara Suster Ngesot - seret dan ngesot
+          playSusterNgesot() {
+            this.playSound(200, 0.5, 0.45, "sawtooth");
+            setTimeout(() => this.playSound(150, 0.4, 0.4, "sawtooth"), 280);
+            setTimeout(() => this.playSound(100, 0.6, 0.35, "sawtooth"), 550);
+            setTimeout(() => this.playSound(75, 0.7, 0.3, "sawtooth"), 850);
+          }
+
+          // Suara Wewe Gombel - cekikikan seram
+          playWeweGombel() {
+            this.playSound(330, 0.35, 0.5, "sawtooth");
+            setTimeout(() => this.playSound(440, 0.3, 0.45, "sawtooth"), 200);
+            setTimeout(() => this.playSound(550, 0.4, 0.42, "sawtooth"), 400);
+            setTimeout(() => this.playSound(330, 0.5, 0.38, "sawtooth"), 650);
+            setTimeout(() => this.playSound(440, 0.3, 0.35, "sawtooth"), 900);
+          }
+
+          // Suara tertawa setan (untuk terkena setan)
+          playEvilLaugh() {
+            if (!this.audioContext || this.isMuted) return;
+
+            // Tertawa setan yang lebih panjang dan seram
+            this.playSound(330, 0.35, 0.75, "sawtooth");
+            setTimeout(() => this.playSound(440, 0.3, 0.7, "sawtooth"), 150);
+            setTimeout(() => this.playSound(550, 0.4, 0.68, "sawtooth"), 350);
+            setTimeout(() => this.playSound(440, 0.45, 0.65, "sawtooth"), 600);
+            setTimeout(() => this.playSound(330, 0.55, 0.6, "sawtooth"), 850);
+
+            // Cekikikan cepat yang lebih seram
+            setTimeout(() => this.playSound(880, 0.12, 0.55, "square"), 1000);
+            setTimeout(() => this.playSound(660, 0.1, 0.52, "square"), 1080);
+            setTimeout(() => this.playSound(880, 0.1, 0.5, "square"), 1150);
+            setTimeout(() => this.playSound(1046, 0.08, 0.48, "square"), 1220);
+            setTimeout(() => this.playSound(880, 0.12, 0.45, "square"), 1280);
+
+            // White noise yang lebih keras dan panjang
+            this.playWhiteNoise(0.8, 0.7);
+
+            // Efek pitch bend turun (suara menyeramkan)
+            setTimeout(() => {
+              this.playSound(220, 0.4, 0.6, "sawtooth");
+              this.playSound(165, 0.5, 0.55, "sawtooth");
+            }, 1400);
+          }
+
+          // Suara Game Over - tangisan setan
+          playGameOverSound() {
+            this.playSound(220, 0.6, 0.7, "sawtooth");
+            setTimeout(() => this.playSound(165, 0.5, 0.65, "sawtooth"), 300);
+            setTimeout(() => this.playSound(110, 0.8, 0.6, "sawtooth"), 600);
+            setTimeout(() => this.playSound(82, 1.0, 0.55, "sawtooth"), 1000);
+            setTimeout(() => this.playEvilLaugh(), 1300);
+            this.playWhiteNoise(1.2, 0.5);
+          }
+
+          playJumpscare() {
+            if (!this.audioContext || this.isMuted) return;
+
+            const now = this.audioContext.currentTime;
+
+            // 1. SUARA KAGET PERTAMA - sangat keras
+            this.playSound(150, 0.25, 1.0, "sawtooth");
+            setTimeout(() => this.playSound(300, 0.2, 0.95, "sawtooth"), 60);
+            setTimeout(() => this.playSound(600, 0.22, 0.9, "sawtooth"), 120);
+            setTimeout(() => this.playSound(900, 0.25, 0.88, "sawtooth"), 200);
+            setTimeout(() => this.playSound(1200, 0.28, 0.85, "sawtooth"), 280);
+            setTimeout(() => this.playSound(1500, 0.3, 0.82, "sawtooth"), 380);
+            setTimeout(() => this.playSound(1800, 0.25, 0.8, "sawtooth"), 500);
+
+            // 2. WHITE NOISE YANG SANGAT KERAS DAN PANJANG
+            this.playWhiteNoise(1.2, 0.9);
+
+            // 3. SUARA TERIAKAN SETAN (harmonic scream)
+            setTimeout(() => {
+              const screamOsc = this.audioContext.createOscillator();
+              const screamGain = this.audioContext.createGain();
+              const screamFilter = this.audioContext.createBiquadFilter();
+
+              screamOsc.type = "sawtooth";
+              screamOsc.frequency.value = 440;
+              screamFilter.type = "bandpass";
+              screamFilter.frequency.value = 1000;
+              screamFilter.Q.value = 5;
+
+              screamOsc.connect(screamFilter);
+              screamFilter.connect(screamGain);
+              screamGain.connect(this.audioContext.destination);
+
+              screamGain.gain.setValueAtTime(0.9, now + 0.4);
+              screamGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+              // Pitch bend naik cepat
+              screamOsc.frequency.setValueAtTime(440, now + 0.4);
+              screamOsc.frequency.exponentialRampToValueAtTime(880, now + 0.7);
+              screamOsc.frequency.exponentialRampToValueAtTime(660, now + 0.9);
+              screamOsc.frequency.exponentialRampToValueAtTime(440, now + 1.1);
+
+              screamOsc.start();
+              screamOsc.stop(now + 1.3);
+            }, 380);
+
+            // 4. SUARA JANTUNG BERDEBAR (efek detak jantung cepat)
+            for (let i = 0; i < 4; i++) {
+              setTimeout(
+                () => {
+                  this.playSound(55, 0.08, 0.5, "sine");
+                  this.playSound(110, 0.05, 0.4, "sine");
+                },
+                400 + i * 180,
+              );
+            }
+
+            // 5. SUARA BENTURAN/PUKULAN KERAS
+            setTimeout(() => {
+              this.playSound(80, 0.15, 0.7, "triangle");
+              this.playSound(60, 0.2, 0.65, "triangle");
+            }, 520);
+
+            // 6. EFEK ECHO/SISA SUARA
+            setTimeout(() => {
+              this.playSound(600, 0.12, 0.45, "sawtooth");
+              setTimeout(() => this.playSound(400, 0.1, 0.4, "sawtooth"), 80);
+            }, 700);
+          }
+
+          // Jumpscare berdasarkan jenis hantu (dengan variasi lebih seram)
+          playJumpscareSound(ghostType) {
+            if (this.isMuted) return;
+            console.log("🔊 SUPER SCARY JUMPSCARE:", ghostType);
+
+            // Efek awal untuk semua jumpscare
+            this.playWhiteNoise(0.3, 0.6);
+            this.playSound(100, 0.1, 0.7, "sawtooth");
+
+            switch (ghostType) {
+              case "Kuntilanak":
+                // Tertawa kuntilanak + jumpscare
+                this.playKuntilanak();
+                setTimeout(() => this.playJumpscare(), 80);
+                setTimeout(() => this.playEvilLaugh(), 400);
+                break;
+              case "Tuyul":
+                // Cekikikan tuyul + jumpscare
+                this.playTuyul();
+                setTimeout(() => this.playJumpscare(), 100);
+                setTimeout(() => this.playEvilLaugh(), 350);
+                break;
+              case "Pocong":
+                // Suara rantai + jumpscare
+                this.playPocong();
+                setTimeout(() => this.playJumpscare(), 120);
+                setTimeout(() => this.playEvilLaugh(), 450);
+                break;
+              case "Genderuwo":
+                // Growl genderuwo + jumpscare
+                this.playGenderuwo();
+                setTimeout(() => this.playJumpscare(), 150);
+                setTimeout(() => this.playEvilLaugh(), 500);
+                break;
+              case "Suster Ngesot":
+                // Suara ngesot + jumpscare
+                this.playSusterNgesot();
+                setTimeout(() => this.playJumpscare(), 100);
+                setTimeout(() => this.playEvilLaugh(), 420);
+                break;
+              case "Wewe Gombel":
+                // Cekikikan wewe + jumpscare
+                this.playWeweGombel();
+                setTimeout(() => this.playJumpscare(), 90);
+                setTimeout(() => this.playEvilLaugh(), 380);
+                break;
+              default:
+                this.playJumpscare();
+                setTimeout(() => this.playEvilLaugh(), 200);
+            }
+
+            // Efek tambahan: suara keras kedua untuk kejutan
+            setTimeout(() => {
+              if (!this.isMuted) {
+                this.playSound(100, 0.12, 0.85, "sawtooth");
+                this.playSound(800, 0.1, 0.8, "sawtooth");
+              }
+            }, 250);
+
+            // Efek gema panjang
+            setTimeout(() => {
+              if (!this.isMuted) {
+                this.playWhiteNoise(0.5, 0.4);
+                this.playSound(400, 0.15, 0.5, "sawtooth");
+              }
+            }, 600);
+          }
+
+          playWhisper() {
+            this.playSound(180, 0.6, 0.3, "sine");
+            setTimeout(() => this.playSound(170, 0.5, 0.28, "sine"), 280);
+            setTimeout(() => this.playSound(165, 0.4, 0.25, "sine"), 550);
+          }
+
+          // LAGU HOROR - lebih seram
+          startHorrorMusic() {
+            if (this.isMuted || !this.audioContext) return;
+            if (this.bgMusicInterval) clearInterval(this.bgMusicInterval);
+            if (this.droneInterval) clearInterval(this.droneInterval);
+            if (this.ambientInterval) clearInterval(this.ambientInterval);
+
+            const horrorNotes = [55, 58, 62, 55, 49, 58, 65, 62];
+            let noteIndex = 0;
+
+            const playHorrorNote = () => {
+              if (
+                this.isMuted ||
+                !this.audioContext ||
+                this.audioContext.state !== "running"
+              )
+                return;
+
+              const note = horrorNotes[noteIndex % horrorNotes.length];
+              const now = this.audioContext.currentTime;
+              const osc = this.audioContext.createOscillator();
+              const gain = this.audioContext.createGain();
+              const filter = this.audioContext.createBiquadFilter();
+
+              osc.type = "sine";
+              osc.frequency.value = note;
+              filter.type = "lowpass";
+              filter.frequency.value = 300 + Math.sin(now) * 100;
+
+              osc.connect(filter);
+              filter.connect(gain);
+              gain.connect(this.audioContext.destination);
+
+              gain.gain.setValueAtTime(0, now);
+              gain.gain.linearRampToValueAtTime(0.12, now + 0.8);
+              gain.gain.linearRampToValueAtTime(0, now + 4);
+
+              osc.start();
+              osc.stop(now + 4.5);
+
+              noteIndex++;
+            };
+
+            // Drone bass konstan
+            const playDrone = () => {
+              if (
+                this.isMuted ||
+                !this.audioContext ||
+                this.audioContext.state !== "running"
+              )
+                return;
+              const now = this.audioContext.currentTime;
+              const osc = this.audioContext.createOscillator();
+              const gain = this.audioContext.createGain();
+              osc.type = "sawtooth";
+              osc.frequency.value = 33;
+              gain.gain.value = 0.08;
+              gain.gain.linearRampToValueAtTime(0, now + 8);
+              osc.connect(gain);
+              gain.connect(this.audioContext.destination);
+              osc.start();
+              osc.stop(now + 8);
+              setTimeout(playDrone, 7000);
+            };
+
+            // Efek ambient (white noise lembut)
+            const playAmbient = () => {
+              if (
+                this.isMuted ||
+                !this.audioContext ||
+                this.audioContext.state !== "running"
+              )
+                return;
+              this.playWhiteNoise(3, 0.12);
+              setTimeout(playAmbient, 12000);
+            };
+
+            playHorrorNote();
+            this.bgMusicInterval = setInterval(() => {
+              if (
+                !this.isMuted &&
+                this.audioContext &&
+                this.audioContext.state === "running"
+              ) {
+                playHorrorNote();
+              }
+            }, 5000);
+
+            playDrone();
+            playAmbient();
+
+            console.log("🎵 Horror music started");
+          }
+
+          stopBackgroundMusic() {
+            if (this.bgMusicInterval) clearInterval(this.bgMusicInterval);
+            if (this.droneInterval) clearInterval(this.droneInterval);
+            if (this.ambientInterval) clearInterval(this.ambientInterval);
+          }
+
+          playJumpscareSound(ghostType) {
+            if (this.isMuted) return;
+            console.log("🔊 Jumpscare:", ghostType);
+
+            switch (ghostType) {
+              case "Kuntilanak":
+                this.playKuntilanak();
+                break;
+              case "Tuyul":
+                this.playTuyul();
+                break;
+              case "Pocong":
+                this.playPocong();
+                break;
+              case "Genderuwo":
+                this.playGenderuwo();
+                break;
+              case "Suster Ngesot":
+                this.playSusterNgesot();
+                break;
+              case "Wewe Gombel":
+                this.playWeweGombel();
+                break;
+              default:
+                this.playJumpscare();
+            }
+            setTimeout(() => this.playJumpscare(), 100);
+          }
+
+          playProximitySound(ghostType, distance) {
+            if (this.isMuted) return;
+            const intensity = Math.max(0, Math.min(1, 1 - distance / 200));
+            if (Math.random() > intensity * 0.15) return;
+
+            console.log("👻", ghostType, "jarak:", Math.round(distance));
+
+            switch (ghostType) {
+              case "Kuntilanak":
+                this.playKuntilanak();
+                break;
+              case "Tuyul":
+                this.playTuyul();
+                break;
+              case "Pocong":
+                this.playPocong();
+                break;
+              case "Genderuwo":
+                this.playGenderuwo();
+                break;
+              case "Suster Ngesot":
+                this.playSusterNgesot();
+                break;
+              case "Wewe Gombel":
+                this.playWeweGombel();
+                break;
+              default:
+                this.playWhisper();
+            }
+          }
+
+          playHitByGhost() {
+            if (this.isMuted) return;
+            console.log("💀 Player caught! Playing evil laugh...");
+            this.playEvilLaugh();
+          }
+
+          playGameOver() {
+            if (this.isMuted) return;
+            console.log("💀 GAME OVER! Playing death sound...");
+            this.playGameOverSound();
+          }
+
+          playWarningSound() {
+            if (!this.isMuted) this.playWhisper();
+          }
+
+          mute() {
+            this.isMuted = true;
+            this.stopBackgroundMusic();
+          }
+          unmute() {
+            this.isMuted = false;
+            if (this.audioContext?.state === "running") this.startHorrorMusic();
+          }
+          toggleMute() {
+            if (this.isMuted) {
+              this.unmute();
+              return false;
+            } else {
+              this.mute();
+              return true;
+            }
+          }
+        }
+
+        // Inisialisasi audio
+        const horrorAudio = new HorrorAudioSystem();
+
+        // Tombol mute
+        const muteBtn = document.getElementById("muteBtn");
+        if (muteBtn) {
+          muteBtn.addEventListener("click", () => {
+            const muted = horrorAudio.toggleMute();
+            muteBtn.textContent = muted ? "🔇 MUTE" : "🔊 SUARA";
+            muteBtn.style.color = muted ? "#666" : "#cc0000";
+          });
+        }
+
+        // ============ PASANG HOOKS ============
+
+        // Override JS.trigger untuk jumpscare
+        const originalJSTrigger = JS.trigger;
+        JS.trigger = function (type) {
+          originalJSTrigger.call(this, type);
+          horrorAudio.playJumpscareSound(type);
+        };
+
+        // Override G.update untuk suara proximity
+        const originalUpdate = G.update;
+        G.update = function (dt, now) {
+          originalUpdate.call(this, dt, now);
+          if (this.ghosts && !this.dead && !this.stageDone) {
+            let minDist = Infinity;
+            let closestGhost = null;
+            for (let i = 0; i < this.ghosts.length; i++) {
+              const g = this.ghosts[i];
+              const dist = Math.hypot(this.px - g.x, this.py - g.y);
+              if (dist < minDist) {
+                minDist = dist;
+                closestGhost = g;
+              }
+            }
+            if (closestGhost && minDist < 180) {
+              horrorAudio.playProximitySound(closestGhost.type, minDist);
+            }
+            if (
+              this.chaseActive &&
+              minDist < 300 &&
+              minDist > 150 &&
+              Math.random() < 0.02
+            ) {
+              horrorAudio.playWarningSound();
+            }
+          }
+        };
+
+        // Override G.die untuk suara terkena setan dan game over
+        const originalDie = G.die;
+        G.die = function (ghostType) {
+          // Mainkan suara tertawa setan
+          horrorAudio.playHitByGhost();
+          // Panggil fungsi die asli
+          originalDie.call(this, ghostType);
+          // Mainkan suara game over setelah delay
+          setTimeout(() => {
+            horrorAudio.playGameOver();
+          }, 800);
+        };
+
+        // Override G.start untuk resume audio dan restart musik
+        const originalStart = G.start;
+        G.start = function () {
+          originalStart.call(this);
+          console.log("🎮 Game started, activating audio...");
+          horrorAudio.resumeAndPlay();
+        };
+
+        // Override G.restart untuk reset audio saat restart game
+        const originalRestart = G.restart;
+        G.restart = function () {
+          originalRestart.call(this);
+          if (horrorAudio.initialized && !horrorAudio.isMuted) {
+            horrorAudio.startHorrorMusic();
+          }
+        };
+
+        // Override G.toTitle untuk stop musik saat kembali ke menu
+        const originalToTitle = G.toTitle;
+        G.toTitle = function () {
+          originalToTitle.call(this);
+          if (horrorAudio.bgMusicInterval) {
+            horrorAudio.stopBackgroundMusic();
+          }
+        };
+
+        // Aktifkan audio dengan interaksi user
+        const activateAudio = function () {
+          if (!horrorAudio.initialized) {
+            console.log("🎵 User interaction, activating audio...");
+            horrorAudio.resumeAndPlay();
+          }
+        };
+
+        document.addEventListener("click", activateAudio);
+        document.addEventListener("keydown", activateAudio);
+        document.addEventListener("touchstart", activateAudio);
+
+        // Aktifkan juga saat tombol start diklik
+        const startBtn = document.getElementById("btn-start");
+        if (startBtn) {
+          startBtn.addEventListener("click", () => {
+            setTimeout(() => {
+              if (!horrorAudio.initialized) horrorAudio.resumeAndPlay();
+            }, 50);
+          });
+        }
+
+        console.log("🎮 SUPER SCARY Audio system ready!");
+
+        // Keyboard
+        window.addEventListener("keydown", function (e) {
+          var k = e.key;
+          if (k === "ArrowUp" || k === "w" || k === "W") G.keys.up = true;
+          if (k === "ArrowDown" || k === "s" || k === "S") G.keys.down = true;
+          if (k === "ArrowLeft" || k === "a" || k === "A") G.keys.left = true;
+          if (k === "ArrowRight" || k === "d" || k === "D") G.keys.right = true;
+          if (k === "Shift") G.keys.shift = true;
+          if (k === " ") {
+            G.keys.space = true;
+            e.preventDefault();
+          }
+          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k))
+            e.preventDefault();
+        });
+        window.addEventListener("keyup", function (e) {
+          var k = e.key;
+          if (k === "ArrowUp" || k === "w" || k === "W") G.keys.up = false;
+          if (k === "ArrowDown" || k === "s" || k === "S") G.keys.down = false;
+          if (k === "ArrowLeft" || k === "a" || k === "A") G.keys.left = false;
+          if (k === "ArrowRight" || k === "d" || k === "D")
+            G.keys.right = false;
+          if (k === "Shift") G.keys.shift = false;
+          if (k === " ") G.keys.space = false;
+        });
+
+        // Buttons
+        document
+          .getElementById("btn-start")
+          .addEventListener("click", function () {
+            G.start();
+          });
+        document
+          .getElementById("btn-retry")
+          .addEventListener("click", function () {
+            G.restart();
+          });
+        document
+          .getElementById("btn-title")
+          .addEventListener("click", function () {
+            G.toTitle();
+          });
+        document
+          .getElementById("btn-again")
+          .addEventListener("click", function () {
+            G.start();
+          });
+      })();
+
+      //================ suara====================
+    </script>
+  </body>
+</html>
