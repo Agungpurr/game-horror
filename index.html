@@ -199,6 +199,24 @@
         z-index: 20;
         pointer-events: none;
       }
+
+      /* Posisi tombol mute lebih ke atas agar tidak bentrok dengan tombol dash */
+      #muteBtn {
+        bottom: auto !important;
+        top: 80px !important;
+        right: 20px !important;
+        z-index: 100;
+      }
+
+      /* Di mobile, sesuaikan posisi */
+      @media (max-width: 768px) {
+        #muteBtn {
+          top: 60px !important;
+          right: 10px !important;
+          padding: 6px 10px !important;
+          font-size: 10px !important;
+        }
+      }
       .hud-box {
         background: rgba(0, 0, 0, 0.75);
         border: 1px solid #8b000066;
@@ -423,6 +441,169 @@
           opacity: 0.5;
         }
       }
+
+      /* ========== MOBILE CONTROLS ========== */
+      #mobile-controls {
+        position: fixed;
+        bottom: 20px;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        padding: 0 20px;
+        z-index: 30;
+        pointer-events: none;
+      }
+      .joystick-container {
+        pointer-events: auto;
+        width: 130px;
+        height: 130px;
+        position: relative;
+        background: rgba(0, 0, 0, 0.5);
+        border-radius: 50%;
+        backdrop-filter: blur(8px);
+        border: 2px solid rgba(139, 0, 0, 0.6);
+      }
+      .joystick-base {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100px;
+        height: 100px;
+        transform: translate(-50%, -50%);
+        background: rgba(30, 30, 30, 0.7);
+        border-radius: 50%;
+        border: 1px solid #8b0000;
+      }
+      .joystick-thumb {
+        position: absolute;
+        width: 50px;
+        height: 50px;
+        background: radial-gradient(circle at 30% 30%, #cc0000, #660000);
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 0 15px rgba(204, 0, 0, 0.5);
+        transition: transform 0.05s ease;
+        cursor: pointer;
+      }
+      .skill-buttons {
+        display: flex;
+        gap: 15px;
+        pointer-events: auto;
+      }
+      .mobile-skill {
+        width: 70px;
+        height: 70px;
+        border-radius: 35px;
+        background: rgba(0, 0, 0, 0.8);
+        border: 2px solid #8b0000;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        backdrop-filter: blur(8px);
+        transition: all 0.1s;
+        cursor: pointer;
+      }
+      .mobile-skill:active {
+        transform: scale(0.92);
+        background: rgba(139, 0, 0, 0.6);
+      }
+      .mobile-skill span {
+        font-size: 10px;
+        color: #aaa;
+        margin-top: 2px;
+      }
+      .mobile-skill.ready {
+        border-color: #c9a84c;
+        box-shadow: 0 0 15px #c9a84c;
+      }
+      .orientation-warning {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        z-index: 200;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #cc0000;
+        font-family: Impact, sans-serif;
+        font-size: 24px;
+        text-align: center;
+        padding: 20px;
+      }
+      .mobile-hint {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        color: #888;
+        font-size: 9px;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 4px 8px;
+        border-radius: 8px;
+        z-index: 30;
+        pointer-events: none;
+      }
+      @media (max-width: 768px) {
+        .joystick-container {
+          width: 110px;
+          height: 110px;
+        }
+        .joystick-base {
+          width: 80px;
+          height: 80px;
+        }
+        .joystick-thumb {
+          width: 40px;
+          height: 40px;
+        }
+        .mobile-skill {
+          width: 60px;
+          height: 60px;
+          font-size: 24px;
+        }
+      }
+      /* Sembunyikan kontrol mobile di desktop (lebar layar > 768px) */
+      @media (min-width: 769px) {
+        #mobile-controls {
+          display: none !important;
+        }
+      }
+
+      /* Tampilkan kontrol mobile hanya di perangkat mobile (lebar ≤ 768px) */
+      @media (max-width: 768px) {
+        #mobile-controls {
+          display: flex !important;
+        }
+
+        /* Sembunyikan hint keyboard di mobile */
+        #hint {
+          display: none !important;
+        }
+
+        /* Sesuaikan ukuran HUD untuk mobile */
+        .hud-box {
+          padding: 4px 10px;
+        }
+
+        .hud-val {
+          font-size: 16px;
+        }
+
+        .isl {
+          width: 36px;
+          height: 36px;
+          font-size: 18px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -526,6 +707,25 @@
       id="muteBtn"
     >
       🔊 SUARA
+    </div>
+
+    <!-- MOBILE CONTROLS -->
+    <div id="mobile-controls" style="display: none">
+      <div class="joystick-container" id="joystickContainer">
+        <div class="joystick-base"></div>
+        <div class="joystick-thumb" id="joystickThumb"></div>
+      </div>
+      <div class="skill-buttons">
+        <div class="mobile-skill" id="mobileRunBtn">🏃<span>LARI</span></div>
+        <div class="mobile-skill" id="mobileDashBtn">💨<span>DASH</span></div>
+      </div>
+    </div>
+
+    <div class="orientation-warning" id="orientationWarning">
+      🔄 PUTAR HP KE MODUS LANDSCAPE / HORIZONTAL<br />
+      <span style="font-size: 14px; margin-top: 20px"
+        >Mainkan dalam posisi horizontal</span
+      >
     </div>
 
     <script>
@@ -3497,9 +3697,264 @@
           .addEventListener("click", function () {
             G.start();
           });
-      })();
 
-      //================ suara====================
+        // ========== MOBILE JOYSTICK & SKILL BUTTONS ==========
+        (function initMobileControls() {
+          // Cek apakah elemen ada
+          const joystickContainer =
+            document.getElementById("joystickContainer");
+          const joystickThumb = document.getElementById("joystickThumb");
+          const mobileRunBtn = document.getElementById("mobileRunBtn");
+          const mobileDashBtn = document.getElementById("mobileDashBtn");
+          const mobileControls = document.getElementById("mobile-controls");
+
+          if (!joystickContainer) return;
+
+          let joystickActive = false;
+          let joystickVector = { x: 0, y: 0 };
+
+          // Fungsi untuk update joystick
+          function updateJoystick(clientX, clientY) {
+            const rect = joystickContainer.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            let dx = clientX - centerX;
+            let dy = clientY - centerY;
+            const maxDist = rect.width / 2 - 15;
+            const distance = Math.min(Math.hypot(dx, dy), maxDist);
+            const angle = Math.atan2(dy, dx);
+            const limitedX = Math.cos(angle) * distance;
+            const limitedY = Math.sin(angle) * distance;
+            joystickThumb.style.transform = `translate(calc(-50% + ${limitedX}px), calc(-50% + ${limitedY}px))`;
+            joystickVector.x = limitedX / maxDist;
+            joystickVector.y = limitedY / maxDist;
+          }
+
+          // Event joystick
+          function startJoystick(e) {
+            joystickActive = true;
+            const point = e.touches ? e.touches[0] : e;
+            updateJoystick(point.clientX, point.clientY);
+            e.preventDefault();
+          }
+
+          function moveJoystick(e) {
+            if (!joystickActive) return;
+            e.preventDefault();
+            const point = e.touches ? e.touches[0] : e;
+            updateJoystick(point.clientX, point.clientY);
+          }
+
+          function endJoystick() {
+            joystickActive = false;
+            joystickThumb.style.transform = "translate(-50%, -50%)";
+            joystickVector = { x: 0, y: 0 };
+            // Reset gerakan player
+            if (G && G.keys) {
+              G.keys.left = false;
+              G.keys.right = false;
+              G.keys.up = false;
+              G.keys.down = false;
+            }
+          }
+
+          joystickContainer.addEventListener("touchstart", startJoystick, {
+            passive: false,
+          });
+          joystickContainer.addEventListener("touchmove", moveJoystick, {
+            passive: false,
+          });
+          joystickContainer.addEventListener("touchend", endJoystick);
+          joystickContainer.addEventListener("mousedown", startJoystick);
+          window.addEventListener("mousemove", (e) => {
+            if (joystickActive) moveJoystick(e);
+          });
+          window.addEventListener("mouseup", endJoystick);
+
+          // Loop update joystick ke G.keys
+          function joystickUpdateLoop() {
+            if (
+              G &&
+              G.running &&
+              mobileControls &&
+              mobileControls.style.display === "flex"
+            ) {
+              if (joystickActive) {
+                G.keys.left = joystickVector.x < -0.2;
+                G.keys.right = joystickVector.x > 0.2;
+                G.keys.up = joystickVector.y < -0.2;
+                G.keys.down = joystickVector.y > 0.2;
+              } else {
+                // Jangan reset di sini, biarkan keyboard tetap bisa
+                // G.keys akan direset oleh keyboard handler sendiri
+              }
+            }
+            requestAnimationFrame(joystickUpdateLoop);
+          }
+          joystickUpdateLoop();
+
+          // ========== TOMBOL SKILL ==========
+          // Tombol LARI (SHIFT)
+          if (mobileRunBtn) {
+            mobileRunBtn.addEventListener("touchstart", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (G) G.keys.shift = true;
+            });
+            mobileRunBtn.addEventListener("touchend", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (G) G.keys.shift = false;
+            });
+            mobileRunBtn.addEventListener("mousedown", (e) => {
+              e.preventDefault();
+              if (G) G.keys.shift = true;
+            });
+            mobileRunBtn.addEventListener("mouseup", (e) => {
+              e.preventDefault();
+              if (G) G.keys.shift = false;
+            });
+          }
+
+          // Tombol DASH (SPACE) - ALTERNATIF LANGSUNG PANGGIL FUNGSI DASH
+          if (mobileDashBtn) {
+            let dashPressed = false;
+
+            const triggerDash = (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+
+              if (dashPressed) return;
+              dashPressed = true;
+
+              if (G && G.dashCD <= 0 && !G.dashActive && G.spaceWasUp) {
+                console.log("DASH triggered!");
+
+                // Langsung panggil logika dash dari game
+                let dx = 0,
+                  dy = 0;
+                if (G.keys.left) dx = -1;
+                if (G.keys.right) dx += 1;
+                if (G.keys.up) dy = -1;
+                if (G.keys.down) dy += 1;
+
+                let dl = Math.hypot(dx, dy);
+                if (dl === 0) {
+                  dx = Math.cos(G.pDir);
+                  dy = Math.sin(G.pDir);
+                } else {
+                  dx /= dl;
+                  dy /= dl;
+                }
+
+                G.dashActive = true;
+                G.dashTimer = 0;
+                G.dashVx = dx * 580;
+                G.dashVy = dy * 580;
+                G.spaceWasUp = false;
+
+                setTimeout(() => {
+                  if (G) G.spaceWasUp = true;
+                  dashPressed = false;
+                }, 100);
+              } else {
+                dashPressed = false;
+              }
+            };
+
+            const resetDash = () => {
+              dashPressed = false;
+            };
+
+            mobileDashBtn.addEventListener("touchstart", triggerDash, {
+              passive: false,
+            });
+            mobileDashBtn.addEventListener("touchend", resetDash);
+            mobileDashBtn.addEventListener("touchcancel", resetDash);
+            mobileDashBtn.addEventListener("mousedown", triggerDash);
+            mobileDashBtn.addEventListener("mouseup", resetDash);
+          }
+
+          // Update UI skill mobile
+          function updateMobileSkillUI() {
+            if (!G || !mobileDashBtn || !mobileRunBtn) return;
+            if (G.dashCD <= 0 && !G.dashActive) {
+              mobileDashBtn.classList.add("ready");
+            } else {
+              mobileDashBtn.classList.remove("ready");
+            }
+            if (G.runCD <= 0 && !G.runActive) {
+              mobileRunBtn.classList.add("ready");
+            } else {
+              mobileRunBtn.classList.remove("ready");
+            }
+          }
+
+          // Simpan fungsi asli updateSkillUI
+          if (G && G.updateSkillUI) {
+            const originalUpdateSkillUI = G.updateSkillUI;
+            G.updateSkillUI = function () {
+              originalUpdateSkillUI.call(this);
+              updateMobileSkillUI();
+            };
+          }
+
+          // Override start, restart, toTitle untuk kontrol tampilan
+          if (G) {
+            const originalStart = G.start;
+            G.start = function () {
+              originalStart.call(this);
+              if (window.innerWidth <= 768 && mobileControls) {
+                mobileControls.style.display = "flex";
+              }
+              updateMobileSkillUI();
+            };
+
+            const originalRestart = G.restart;
+            G.restart = function () {
+              originalRestart.call(this);
+              if (window.innerWidth <= 768 && mobileControls) {
+                mobileControls.style.display = "flex";
+              }
+              updateMobileSkillUI();
+            };
+
+            const originalToTitle = G.toTitle;
+            G.toTitle = function () {
+              originalToTitle.call(this);
+              if (mobileControls) mobileControls.style.display = "none";
+            };
+          }
+
+          // Cek orientasi
+          function checkOrientation() {
+            const warning = document.getElementById("orientationWarning");
+            if (!warning) return;
+            if (window.innerHeight > window.innerWidth) {
+              warning.style.display = "flex";
+              if (G && G.running && mobileControls)
+                mobileControls.style.display = "none";
+            } else {
+              warning.style.display = "none";
+              if (
+                G &&
+                G.running &&
+                window.innerWidth <= 768 &&
+                mobileControls
+              ) {
+                mobileControls.style.display = "flex";
+              }
+            }
+          }
+
+          window.addEventListener("resize", checkOrientation);
+          window.addEventListener("orientationchange", checkOrientation);
+          checkOrientation();
+
+          updateMobileSkillUI();
+          console.log("✅ Mobile controls initialized");
+        })();
+      })();
     </script>
   </body>
 </html>
